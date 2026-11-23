@@ -1,10 +1,12 @@
 // Account page: sign in / create account, then "My profile": progress, submissions and the teacher's feedback.
 
-import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, signIn, signOut, signUp, updateMyName } from './auth.js?v=202611210141';
-import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611210141';
-import { COURSE, courseLessons } from './course.js?v=202611210141';
-import { findExercise } from './lessons.js?v=202611210141';
-import { h, store, toast } from './util.js?v=202611210141';
+import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, updateMyName } from './auth.js?v=202611232304';
+import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611232304';
+import { COURSE, courseLessons } from './course.js?v=202611232304';
+import { findExercise } from './lessons.js?v=202611232304';
+import { h, store, toast } from './util.js?v=202611232304';
+
+const NEWS_TEXT = 'Email me about new lessons, courses and events from Everything Sound Academy (you can stop any time)';
 
 const main = document.getElementById('main');
 const next = new URLSearchParams(location.search).get('next');
@@ -66,7 +68,7 @@ function renderSignIn(mode = 'signin') {
       msg.textContent = 'Creating your account…';
       try {
         const email = f.email.value.trim();
-        const r = await signUp({ name: f.name.value.trim(), email, password: f.password.value, code: f.code.value.trim() });
+        const r = await signUp({ name: f.name.value.trim(), email, password: f.password.value, code: f.code.value.trim(), newsletter: f.newsletter.checked });
         if (r.needsConfirm) {
           f.replaceWith(h('div', { class: 'auth-form' },
             h('p', {}, h('strong', {}, 'Almost there! '), `We’ve sent an email to ${email}. Open the link in it to confirm your account, and you’ll be signed in.`),
@@ -86,6 +88,7 @@ function renderSignIn(mode = 'signin') {
     field('Email', { type: 'email', name: 'email', required: true, autocomplete: 'email' }),
     field('Password (at least 8 characters)', { type: 'password', name: 'password', required: true, minlength: 8, autocomplete: 'new-password' }),
     field('Class code (from your teacher)', { type: 'text', name: 'code', required: true, autocomplete: 'off' }),
+    h('label', { class: 'check-row' }, h('input', { type: 'checkbox', name: 'newsletter' }), ` ${NEWS_TEXT}`),
     h('button', { type: 'submit', class: 'btn primary' }, 'Create my account'));
 
   const tab = (id, label) => h('button', { type: 'button', class: mode === id ? 'on' : '', 'aria-pressed': String(mode === id), onclick: () => renderSignIn(id) }, label);
@@ -202,7 +205,7 @@ async function renderProfile(p) {
     h('div', { class: 'row wrap' },
       p.role === 'teacher' ? h('a', { class: 'btn primary', href: 'mark.html' }, 'Open the submissions inbox') : '',
       p.role === 'teacher' ? h('a', { class: 'btn', href: 'students.html' }, 'Students’ progress and badges') : '',
-      h('a', { class: 'btn', href: RECORDING_URL }, '🎚️ Go to Recording'),
+      p.role === 'teacher' ? h('a', { class: 'btn', href: 'students.html?mailing=1' }, '📧 Mailing list') : '',
       h('button', { type: 'button', class: 'btn ghost', onclick: async () => { await signOut(); toast('Signed out.'); render(); } }, 'Sign out')));
 
   // Progress per lesson
@@ -329,8 +332,28 @@ async function renderProfile(p) {
       tabs));
   showCourse(which);
 
+  // Newsletter: asked once of accounts made before the tick-box existed; changed any time below.
+  const hasNews = !teacher && 'newsletter' in p;
+  const newsAsk = hasNews && p.newsletter === null ? h('section', { class: 'card news-ask' },
+    h('div', {}, h('h2', {}, 'Stay in touch?'),
+      h('p', { class: 'muted' }, 'Get an email now and then about new lessons, new courses and events at Everything Sound Academy. No spam, and you can stop any time.')),
+    h('div', { class: 'row wrap' },
+      h('button', { type: 'button', class: 'btn primary', onclick: () => chooseNews(true) }, 'Yes, email me'),
+      h('button', { type: 'button', class: 'btn', onclick: () => chooseNews(false) }, 'No thanks'))) : '';
+  async function chooseNews(on) {
+    try { await setNewsletter(on); toast(on ? 'Thanks! You’re on the mailing list.' : 'No emails. You can change this in your profile.'); render(); } catch (err) { toast(err.message); }
+  }
+  const newsRow = hasNews ? h('label', { class: 'check-row' },
+    h('input', { type: 'checkbox', checked: !!p.newsletter, onchange: async (e) => {
+      const on = e.target.checked;
+      e.target.disabled = true;
+      try { await setNewsletter(on); toast(on ? 'You’re on the mailing list.' : 'You’re off the mailing list.'); } catch (err) { e.target.checked = !on; toast(err.message); }
+      e.target.disabled = false;
+    } }), ` ${NEWS_TEXT}`) : '';
+
   main.replaceChildren(
     head,
+    newsAsk,
     coursesCard,
     theoryPanel,
     recPanel,
@@ -344,7 +367,9 @@ async function renderProfile(p) {
         h('a', { class: 'btn primary', href: 'sandbox.html' }, 'Open the Sandbox'),
         h('h3', { class: 'mt' }, 'My name'),
         h('p', { class: 'muted small' }, 'This is the name your teacher sees.'),
-        nameRow)));
+        nameRow,
+        hasNews ? h('h3', { class: 'mt' }, 'Emails') : '',
+        newsRow)));
   if (location.hash === '#journey') document.getElementById('journey')?.scrollIntoView({ block: 'start' });
 }
 

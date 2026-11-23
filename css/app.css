@@ -766,3 +766,23 @@ a.btn { text-decoration: none; display: inline-block; }
 .zen-home { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; }
 .zen-home .zen-master svg { width: 64px; }
 @media (max-width: 560px) { .zen-home { grid-template-columns: 48px 1fr; } .zen-home .btn { grid-column: 1 / -1; } }
+
+/* Other courses (home page) */
+.other-courses { margin-top: 28px; }
+.other-courses > h2 { font-size: 1.1rem; margin: 0 0 10px; }
+.course-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.course-card > div { flex: 1; min-width: 240px; }
+.course-card .course-icon { font-size: 2rem; line-height: 1; flex: 0 0 auto; min-width: 0; }
+
+/* Newsletter */
+.news-ask { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border-color: var(--accent); }
+.news-ask > div:first-child { flex: 1; min-width: 240px; }
+.news-ask h2 { margin-top: 0; }
+.auth-form .check-row { font-size: 0.9rem; color: var(--ink-2); align-items: flex-start; font-weight: 400; }
+.auth-form .check-row input { width: auto; flex: 0 0 auto; margin-top: 3px; }
+.badge.ok { background: var(--ok); color: #fff; margin: 0; }
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+.mail-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.mail-table th, .mail-table td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.mail-table th { font-size: 0.78rem; color: var(--ink-2); font-weight: 600; }
+.mail-table td:nth-child(2) { word-break: break-all; }

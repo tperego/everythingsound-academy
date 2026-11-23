@@ -2,8 +2,8 @@
 // The URL and publishable key are meant to be public: the database's security rules (supabase/schema.sql)
 // decide what each signed-in person can read or change.
 
-import { h } from './util.js?v=202611210141';
-import { celebrate, summarise, xpChip } from './game.js?v=202611210141';
+import { h } from './util.js?v=202611232304';
+import { celebrate, summarise, xpChip } from './game.js?v=202611232304';
 
 const SUPABASE_URL = 'https://joiozvkdjhgmgrlsbooy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_XA9xQHE9c_juWcnk2V7y5g_hTS0pIIb';
@@ -55,11 +55,11 @@ function friendly(error) {
   return m || 'Something went wrong.';
 }
 
-export async function signUp({ name, email, password, code }) {
+export async function signUp({ name, email, password, code, newsletter = false }) {
   const c = sb();
   if (!c) throw new Error('Accounts are unavailable right now. Please reload the page.');
   const emailRedirectTo = new URL('account.html', location.href).href;
-  const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo, data: { full_name: name, class_code: code } } });
+  const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo, data: { full_name: name, class_code: code, newsletter: !!newsletter } } });
   if (error) throw new Error(friendly(error));
   // With "Confirm email" on, there is no session until the student clicks the link in the email.
   if (!data.session) return { needsConfirm: true };
@@ -157,12 +157,8 @@ export async function renderAccountWidget(el) {
     return;
   }
   const badge = h('span', { class: 'chat-badge', hidden: true });
-  // Jump to the other course (teachers, and students enrolled in it).
-  const toRec = h('a', { class: 'btn small course-switch', href: RECORDING_URL, title: 'Go to the Recording and Signal Flow course', hidden: true }, '🎚️ Recording');
-  if (p.role === 'teacher') toRec.hidden = false;
-  else myCourses().then((c) => { toRec.hidden = !c.includes('recording'); }).catch(() => {});
+  // This site is Music Theory: the other courses are listed under "Other courses" on the home page.
   el.replaceChildren(
-    toRec,
     h('a', { class: 'btn small', href: 'chat.html', title: 'Course chat and messages with your teacher' }, '💬 Chat', badge),
     h('a', { class: 'btn small', href: 'account.html', title: 'My profile: your work and your teacher’s feedback' }, `👤 ${p.full_name || 'My profile'}`),
     p.role === 'teacher' ? h('a', { class: 'btn small ghost', href: 'mark.html' }, 'Inbox') : '',
@@ -277,6 +273,20 @@ export async function joinCourse(code) {
   const { data, error } = await sb().rpc('join_course', { p_code: code });
   if (error) throw new Error(/invalid class code/i.test(error.message) ? 'That class code isn’t right. Check it with your teacher.' : friendly(error));
   return data;
+}
+
+/** Newsletter: yes or no (supabase/mailing.sql). */
+export async function setNewsletter(on) {
+  const { error } = await sb().rpc('set_newsletter', { p_on: !!on });
+  if (error) throw new Error(friendly(error));
+  myProfile(true);
+}
+
+/** Teacher only: everyone who registered, with their email and newsletter choice. */
+export async function mailingList() {
+  const { data, error } = await sb().rpc('mailing_list');
+  if (error) throw new Error(/function|schema cache/i.test(error.message) ? 'Run supabase/mailing.sql in Supabase first.' : friendly(error));
+  return data || [];
 }
 
 export async function setLeaderboardOptIn(on) {

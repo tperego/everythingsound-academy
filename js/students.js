@@ -1,11 +1,11 @@
 // Teacher: every student's level, badges, streak, lesson progress and submissions.
 // The database only lets the teacher account read other students' rows (supabase/schema.sql, game.sql).
 
-import { classData, myProfile, renderAccountWidget } from './auth.js?v=202611210141';
-import { courseLessons } from './course.js?v=202611210141';
-import { earnedBadges, journeyCard, summarise } from './game.js?v=202611210141';
-import { findExercise } from './lessons.js?v=202611210141';
-import { h, store, toast } from './util.js?v=202611210141';
+import { classData, mailingList, myProfile, renderAccountWidget } from './auth.js?v=202611232304';
+import { courseLessons } from './course.js?v=202611232304';
+import { earnedBadges, journeyCard, summarise } from './game.js?v=202611232304';
+import { findExercise } from './lessons.js?v=202611232304';
+import { h, store, toast } from './util.js?v=202611232304';
 
 const listEl = document.getElementById('student-list');
 const detailEl = document.getElementById('detail');
@@ -16,6 +16,7 @@ let rows = []; // one per student, see build()
 let currentId = new URLSearchParams(location.search).get('id');
 let sortBy = store.get('es.students.sort', 'active');
 let filter = '';
+let mailing = new URLSearchParams(location.search).has('mailing');
 
 const fmtDay = (d) => (d ? new Date(d).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '');
 
@@ -101,7 +102,9 @@ function renderList() {
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Sort students' }, tab('active', 'Recent'), tab('xp', 'XP'), tab('name', 'A–Z')),
     rows.length > 6 ? search : '',
     items,
-    h('button', { type: 'button', class: 'btn small', onclick: load }, '↻ Refresh'));
+    h('div', { class: 'row wrap' },
+      h('button', { type: 'button', class: 'btn small', onclick: load }, '↻ Refresh'),
+      h('button', { type: 'button', class: `btn small${mailing ? ' primary' : ''}`, onclick: showMailing }, '📧 Mailing list')));
   if (filter) {
     search.focus();
     search.setSelectionRange(filter.length, filter.length);
@@ -109,6 +112,7 @@ function renderList() {
 }
 
 function select(id) {
+  mailing = false;
   currentId = id;
   const url = new URL(location.href);
   url.searchParams.set('id', id);
@@ -187,6 +191,68 @@ function renderDetail() {
     submissionsCard(r));
 }
 
+// ---------- The mailing list: everyone who registered (both courses), for a newsletter tool ----------
+
+const csvCell = (v) => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+
+function downloadCsv(name, list) {
+  const head = ['email', 'name', 'newsletter', 'chose_on', 'email_confirmed', 'joined', 'courses'];
+  const lines = list.map((r) => [r.email, r.full_name, r.newsletter === true ? 'yes' : r.newsletter === false ? 'no' : 'not asked',
+    r.newsletter_at ? r.newsletter_at.slice(0, 10) : '', r.confirmed ? 'yes' : 'no', r.joined ? r.joined.slice(0, 10) : '', r.courses].map(csvCell).join(','));
+  const blob = new Blob([`${head.join(',')}\n${lines.join('\n')}\n`], { type: 'text/csv' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function showMailing() {
+  mailing = true;
+  currentId = null;
+  const url = new URL(location.href);
+  url.searchParams.delete('id');
+  url.searchParams.set('mailing', '1');
+  history.replaceState(null, '', url);
+  renderList();
+  detailEl.replaceChildren(h('p', { class: 'muted' }, 'Loading the mailing list…'));
+  let list;
+  try {
+    list = (await mailingList()).filter((r) => r.role !== 'teacher');
+  } catch (err) {
+    detailEl.replaceChildren(h('section', { class: 'card' }, h('h1', {}, 'Mailing list'), h('p', { class: 'warn' }, err.message)));
+    return;
+  }
+  const yes = list.filter((r) => r.newsletter === true);
+  const no = list.filter((r) => r.newsletter === false);
+  const unasked = list.filter((r) => r.newsletter == null);
+  const day = new Date().toISOString().slice(0, 10);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(yes.map((r) => r.email).join(', ')); toast(`${yes.length} email${yes.length === 1 ? '' : 's'} copied.`); } catch { toast('Couldn’t copy. Download the file instead.'); }
+  };
+  const choice = (r) => (r.newsletter === true ? h('span', { class: 'badge ok' }, 'yes') : r.newsletter === false ? h('span', { class: 'muted small' }, 'no') : h('span', { class: 'muted small' }, 'not asked yet'));
+  detailEl.replaceChildren(
+    h('section', { class: 'profile-head' },
+      h('div', {},
+        h('p', { class: 'eyebrow' }, 'Everyone who registered'),
+        h('h1', {}, 'Mailing list'),
+        h('p', { class: 'muted' }, `${list.length} account${list.length === 1 ? '' : 's'} · ${yes.length} want emails · ${no.length} said no · ${unasked.length} not asked yet`)),
+      h('div', { class: 'row wrap' },
+        h('button', { type: 'button', class: 'btn primary', onclick: () => downloadCsv(`esa-newsletter-${day}.csv`, yes), disabled: !yes.length }, `⬇ Newsletter list (${yes.length})`),
+        h('button', { type: 'button', class: 'btn', onclick: copy, disabled: !yes.length }, 'Copy their emails'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: () => downloadCsv(`esa-all-accounts-${day}.csv`, list) }, `⬇ All accounts (${list.length})`))),
+    h('section', { class: 'card' },
+      h('p', { class: 'muted small' }, 'Send newsletters only to the people who said yes: that’s the “Newsletter list”. New students choose with a tick-box when they create their account; students who joined earlier are asked once in their profile. Anyone can change their choice in their profile. The CSV files open in Excel or Numbers and import into Mailchimp, Brevo, Buttondown or any other newsletter tool. They hold email addresses, so keep them private.'),
+      h('div', { class: 'table-wrap' }, h('table', { class: 'mail-table' },
+        h('thead', {}, h('tr', {}, ['Name', 'Email', 'Newsletter', 'Courses', 'Joined'].map((t) => h('th', {}, t)))),
+        h('tbody', {}, list.slice().reverse().map((r) => h('tr', {},
+          h('td', {}, r.full_name || '—'),
+          h('td', {}, r.email, r.confirmed ? '' : h('span', { class: 'muted small' }, ' (not confirmed)')),
+          h('td', {}, choice(r)),
+          h('td', { class: 'small' }, (r.courses || '').replace('music-theory', 'Theory').replace('recording', 'Recording').split(' ').join(', ')),
+          h('td', { class: 'small' }, fmtDay(r.joined)))))))));
+}
+
 // ---------- Start ----------
 
 async function load() {
@@ -208,7 +274,8 @@ async function load() {
   }
   if (!rows.some((r) => r.id === currentId)) currentId = null;
   renderList();
-  if (currentId) renderDetail();
+  if (mailing) showMailing();
+  else if (currentId) renderDetail();
   else if (rows.length && !matchMedia('(max-width: 860px)').matches) select(sorted()[0].id);
 }
 
