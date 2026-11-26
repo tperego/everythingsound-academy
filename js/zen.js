@@ -2,12 +2,12 @@
 // One wrong answer closes the gate: begin it again with new questions. Pass all four for 100 XP
 // and the Zen Theory Master badge. The questions come from the course's own quick-fire types (quiz.js).
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611232304';
-import { QuizView, stopNotes } from './quiz.js?v=202611232304';
-import { Player } from './audio.js?v=202611232304';
-import { h, store, toast } from './util.js?v=202611232304';
-import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611232304';
-import { summarise } from './game.js?v=202611232304';
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611262304';
+import { QuizView, stopNotes } from './quiz.js?v=202611262304';
+import { Player } from './audio.js?v=202611262304';
+import { h, store, toast } from './util.js?v=202611262304';
+import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611262304';
+import { summarise } from './game.js?v=202611262304';
 
 const $ = (s) => document.querySelector(s);
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];

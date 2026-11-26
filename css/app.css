@@ -786,3 +786,28 @@ a.btn { text-decoration: none; display: inline-block; }
 .mail-table th, .mail-table td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .mail-table th { font-size: 0.78rem; color: var(--ink-2); font-weight: 600; }
 .mail-table td:nth-child(2) { word-break: break-all; }
+
+/* Membership */
+.plans-hero .lead { max-width: 640px; }
+.my-plan { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-top: 14px; }
+.my-plan h2 { margin: 0 0 4px; }
+.plan-cards { display: grid; gap: 16px; margin: 16px 0; }
+@media (min-width: 760px) { .plan-cards { grid-template-columns: 1fr 1fr; } }
+.plan-card { display: flex; flex-direction: column; gap: 10px; }
+.plan-card.featured { border-color: var(--accent); }
+.plan-card.current { box-shadow: 0 0 0 2px var(--accent) inset; }
+.plan-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.plan-top h2 { margin: 0; }
+.plan-price { margin: 0; font-size: 1.1rem; }
+.plan-price strong { font-size: 2rem; letter-spacing: -0.02em; }
+.plan-perks { margin: 0; padding-left: 1.2em; flex: 1; }
+.plan-perks li { margin: 4px 0; }
+.plans-faq dt { font-weight: 700; margin-top: 12px; }
+.plans-faq dd { margin: 4px 0 0; color: var(--ink-2); }
+.warn-card { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; margin-bottom: 16px; }
+.plan-pill { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2); }
+.plan-pill.member { background: var(--accent); color: var(--accent-ink); }
+.plan-pill.class { background: var(--ok); color: #fff; }
+.membership-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; }
+.membership-card h2 { margin: 0 0 4px; }
+.sub-text strong .plan-pill { margin-left: 8px; vertical-align: 1px; font-weight: 700; }

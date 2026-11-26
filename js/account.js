@@ -1,10 +1,11 @@
 // Account page: sign in / create account, then "My profile": progress, submissions and the teacher's feedback.
 
-import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, updateMyName } from './auth.js?v=202611232304';
-import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611232304';
-import { COURSE, courseLessons } from './course.js?v=202611232304';
-import { findExercise } from './lessons.js?v=202611232304';
-import { h, store, toast } from './util.js?v=202611232304';
+import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, updateMyName } from './auth.js?v=202611262304';
+import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611262304';
+import { COURSE, courseLessons } from './course.js?v=202611262304';
+import { findExercise } from './lessons.js?v=202611262304';
+import { PLAN_LABEL, feedbackText } from './plans.js?v=202611262304';
+import { h, store, toast } from './util.js?v=202611262304';
 
 const NEWS_TEXT = 'Email me about new lessons, courses and events from Everything Sound Academy (you can stop any time)';
 
@@ -87,7 +88,7 @@ function renderSignIn(mode = 'signin') {
     field('Your name', { type: 'text', name: 'name', required: true, autocomplete: 'name', maxlength: 120, placeholder: 'First and last name' }),
     field('Email', { type: 'email', name: 'email', required: true, autocomplete: 'email' }),
     field('Password (at least 8 characters)', { type: 'password', name: 'password', required: true, minlength: 8, autocomplete: 'new-password' }),
-    field('Class code (from your teacher)', { type: 'text', name: 'code', required: true, autocomplete: 'off' }),
+    field('Class code (only if your teacher gave you one)', { type: 'text', name: 'code', autocomplete: 'off' }),
     h('label', { class: 'check-row' }, h('input', { type: 'checkbox', name: 'newsletter' }), ` ${NEWS_TEXT}`),
     h('button', { type: 'submit', class: 'btn primary' }, 'Create my account'));
 
@@ -189,8 +190,9 @@ async function renderProfile(p) {
   let pieces = null;
   let events = null;
   let board = null;
+  let plan = null;
   try {
-    [subs, progress, pieces, events, board] = await Promise.all([mySubmissions(), myProgress(), listPieces(), myXpEvents(true), leaderboard().catch(() => null)]);
+    [subs, progress, pieces, events, board, plan] = await Promise.all([mySubmissions(), myProgress(), listPieces(), myXpEvents(true), leaderboard().catch(() => null), myPlan(true).catch(() => null)]);
   } catch (err) {
     toast(err.message);
   }
@@ -307,7 +309,7 @@ async function renderProfile(p) {
   const recPanel = h('div', { class: 'course-panel' }, h('section', { class: 'card' },
     h('h2', {}, 'Recording and Signal Flow'),
     inRec ? recordingSummary(recEvents, teacher) : h('div', {},
-      h('p', { class: 'muted' }, 'The Live room module is free. The rest of the course needs the Recording class code from your teacher:'),
+      h('p', { class: 'muted' }, 'The Live room module is free. The whole course comes with ', h('a', { href: 'membership.html' }, 'membership'), ', or with a Recording class code from your teacher:'),
       joinForm,
       h('p', { class: 'muted small' }, 'On the Recording site, sign in with this same email and password.')),
     h('div', { class: 'row wrap mt' },
@@ -351,9 +353,19 @@ async function renderProfile(p) {
       e.target.disabled = false;
     } }), ` ${NEWS_TEXT}`) : '';
 
+  // Membership: this account's plan and the feedback left (supabase/membership.sql).
+  const membershipCard = plan && !teacher ? h('section', { class: 'card membership-card' },
+    h('div', {},
+      h('p', { class: 'eyebrow' }, 'Membership'),
+      h('h2', {}, PLAN_LABEL[plan.plan] || 'Free'),
+      h('p', { class: 'muted small' }, `Feedback from Dr Tommaso: ${feedbackText(plan)}.`,
+        plan.plan === 'free' ? ' Members get live group sessions, a private session, 30 pieces of feedback a month and the Recording course.' : '')),
+    h('a', { class: `btn${plan.plan === 'free' ? ' primary' : ''}`, href: 'membership.html' }, plan.plan === 'free' ? 'See membership' : 'Sessions and bookings')) : '';
+
   main.replaceChildren(
     head,
     newsAsk,
+    membershipCard,
     coursesCard,
     theoryPanel,
     recPanel,

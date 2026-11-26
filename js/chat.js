@@ -3,10 +3,11 @@
 
 import {
   chatDelete, chatFetch, chatMarkRead, chatReads, chatRecent, chatSend, chatSubscribe, dmChannel,
-  listStudents, myProfile, renderAccountWidget, unreadByChannel,
-} from './auth.js?v=202611232304';
-import { COURSE } from './course.js?v=202611232304';
-import { h, toast } from './util.js?v=202611232304';
+  listStudents, myPlan, myProfile, renderAccountWidget, unreadByChannel,
+} from './auth.js?v=202611262304';
+import { COURSE } from './course.js?v=202611262304';
+import { hasMemberPerks } from './plans.js?v=202611262304';
+import { h, toast } from './util.js?v=202611262304';
 
 const root = document.getElementById('chat');
 const params = new URLSearchParams(location.search);
@@ -47,6 +48,15 @@ async function start() {
       h('h1', {}, 'Chat'),
       h('p', { class: 'muted' }, 'Sign in to chat with your class and send private messages to your teacher.'),
       h('a', { class: 'btn primary', href: 'account.html?next=chat.html' }, 'Sign in')));
+    return;
+  }
+  // Chat is for class students and members (supabase/membership.sql). A free account sees why.
+  const plan = await myPlan().catch(() => null);
+  if (plan && !hasMemberPerks(plan.plan)) {
+    root.replaceChildren(h('section', { class: 'card auth-card' },
+      h('h1', {}, 'Chat'),
+      h('p', { class: 'muted' }, 'The course chat and private messages with Dr Tommaso are for members and class students.'),
+      h('a', { class: 'btn primary', href: 'membership.html' }, 'See membership')));
     return;
   }
   try {

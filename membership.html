@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15140f" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ES Academy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <title>Membership · Everything Sound Academy</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e8743b'/%3E%3Cpath d='M12 22V9l11-2v13' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='9.5' cy='22' r='3' fill='white'/%3E%3Ccircle cx='20.5' cy='20' r='3' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css?v=202611262304">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="logo" aria-hidden="true">♪</span> <span class="brand-name">Everything Sound Academy</span></a>
+    <span class="crumb">Membership</span>
+    <span class="spacer"></span>
+    <a class="btn ghost small" href="index.html">Course</a>
+    <span id="account-widget" class="row"></span>
+  </header>
+
+  <main class="page plans-page">
+    <section class="hero plans-hero">
+      <p class="eyebrow">Membership</p>
+      <h1>Learn on your own, or learn with Dr Tommaso.</h1>
+      <p class="lead">The whole Music Theory course is yours with a free account. Members also get live sessions, private time, more feedback and the Recording course. Cancel any time.</p>
+      <div id="my-plan"></div>
+    </section>
+    <div class="plan-cards" id="plan-cards"></div>
+    <section class="card plans-faq">
+      <h2>Good to know</h2>
+      <dl>
+        <dt>Can I stop whenever I want?</dt>
+        <dd>Yes. Cancel any time and you keep your membership until the end of the month you’ve paid for. Your account, progress and pieces stay; you go back to the free plan.</dd>
+        <dt>Private session: on my own or with a friend?</dt>
+        <dd>Either. Book your 30 minutes alone, or share them with a friend for a small group lesson.</dd>
+        <dt>What counts as a piece of feedback?</dt>
+        <dd>Every exercise you send to Dr Tommaso to mark. Free accounts have 10 in total; members have 30 every month, starting again on the 1st.</dd>
+        <dt>Do unused sessions carry over?</dt>
+        <dd>No: each month brings 2 group sessions and one private session, and they don’t add up.</dd>
+        <dt>I’m in Dr Tommaso’s class.</dt>
+        <dd>If you joined with a class code, you already have the member perks for as long as you’re in the class.</dd>
+      </dl>
+    </section>
+  </main>
+  <nav class="tabbar" id="tabbar" aria-label="Main">
+    <a href="index.html" data-tab="course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><span class="tab-label">Course</span></a>
+    <a href="sandbox.html" data-tab="sandbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="tab-label">Sandbox</span></a>
+    <a href="chat.html" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="tab-label">Chat</span><span class="chat-badge tab-badge" hidden></span></a>
+    <a href="account.html" data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="tab-label">Profile</span></a>
+  </nav>
+  <script type="module" src="js/membership.js?v=202611262304"></script>
+</body>
+</html>

@@ -1,11 +1,12 @@
 // Teacher: every student's level, badges, streak, lesson progress and submissions.
 // The database only lets the teacher account read other students' rows (supabase/schema.sql, game.sql).
 
-import { classData, mailingList, myProfile, renderAccountWidget } from './auth.js?v=202611232304';
-import { courseLessons } from './course.js?v=202611232304';
-import { earnedBadges, journeyCard, summarise } from './game.js?v=202611232304';
-import { findExercise } from './lessons.js?v=202611232304';
-import { h, store, toast } from './util.js?v=202611232304';
+import { classData, classPlans, mailingList, myProfile, renderAccountWidget, setMembership } from './auth.js?v=202611262304';
+import { courseLessons } from './course.js?v=202611262304';
+import { earnedBadges, journeyCard, summarise } from './game.js?v=202611262304';
+import { findExercise } from './lessons.js?v=202611262304';
+import { PLAN_LABEL } from './plans.js?v=202611262304';
+import { h, store, toast } from './util.js?v=202611262304';
 
 const listEl = document.getElementById('student-list');
 const detailEl = document.getElementById('detail');
@@ -13,6 +14,7 @@ const DONE = new Set(['passed', 'submitted']);
 const STATUS_TEXT = { tried: 'tried', passed: 'checks passed', submitted: 'sent to you' };
 
 let rows = []; // one per student, see build()
+let plans = new Map(); // student id -> {plan, feedback_used, feedback_limit, member_since} (supabase/membership.sql)
 let currentId = new URLSearchParams(location.search).get('id');
 let sortBy = store.get('es.students.sort', 'active');
 let filter = '';
@@ -84,7 +86,7 @@ function renderList() {
       h('button', { type: 'button', class: `sub-item${r.id === currentId ? ' on' : ''}`, onclick: () => select(r.id) },
         h('span', { class: 'lvl-badge small-lvl', title: `Level ${r.summary.level.n}` }, String(r.summary.level.n)),
         h('span', { class: 'sub-text' },
-          h('strong', {}, r.name),
+          h('strong', {}, r.name, planPill(r.id)),
           h('span', { class: 'muted small' }, [
             `${r.summary.xp} XP`,
             `${r.lessonsDone}/${r.lessonsTotal} lessons`,
@@ -104,11 +106,44 @@ function renderList() {
     items,
     h('div', { class: 'row wrap' },
       h('button', { type: 'button', class: 'btn small', onclick: load }, '↻ Refresh'),
-      h('button', { type: 'button', class: `btn small${mailing ? ' primary' : ''}`, onclick: showMailing }, '📧 Mailing list')));
+      h('button', { type: 'button', class: `btn small${mailing ? ' primary' : ''}`, onclick: showMailing }, '📧 Mailing list'),
+      h('a', { class: 'btn small ghost', href: 'membership.html' }, 'Membership page')));
   if (filter) {
     search.focus();
     search.setSelectionRange(filter.length, filter.length);
   }
+}
+
+function planPill(id) {
+  const p = plans.get(id)?.plan;
+  return p && p !== 'free' ? h('span', { class: `plan-pill ${p}` }, PLAN_LABEL[p]) : '';
+}
+
+/** The membership box on a student's page: their plan, feedback used, and a switch for the teacher. */
+function membershipBox(r) {
+  const p = plans.get(r.id);
+  if (!p) return '';
+  const used = p.feedback_limit == null ? '' : `Feedback: ${Math.min(p.feedback_used, p.feedback_limit)} of ${p.feedback_limit}${p.plan === 'free' ? ' used in total' : ' used this month'}.`;
+  const change = async (on) => {
+    if (!on && !confirm(`End ${r.name}’s membership? They go back to the free plan and lose the Recording course (unless they joined it with a class code).`)) return;
+    try {
+      await setMembership(r.id, on);
+      plans = await classPlans();
+      toast(on ? `${r.name} is now a member.` : `${r.name}’s membership has ended.`);
+      renderList();
+      renderDetail();
+    } catch (err) { toast(err.message); }
+  };
+  return h('section', { class: 'card membership-card' },
+    h('div', {},
+      h('p', { class: 'eyebrow' }, 'Plan'),
+      h('h2', {}, PLAN_LABEL[p.plan] || p.plan),
+      h('p', { class: 'muted small' }, used,
+        p.member_since ? ` Member since ${fmtDay(p.member_since)}.` : '',
+        p.plan === 'class' ? ' Joined with a class code: member perks included.' : '')),
+    p.plan === 'member'
+      ? h('button', { type: 'button', class: 'btn', onclick: () => change(false) }, 'End membership')
+      : h('button', { type: 'button', class: 'btn primary', onclick: () => change(true) }, 'Start membership'));
 }
 
 function select(id) {
@@ -185,6 +220,7 @@ function renderDetail() {
         ].filter(Boolean).join(' · '))),
       h('div', { class: 'row wrap' },
         h('a', { class: 'btn primary', href: `chat.html?dm=${encodeURIComponent(r.id)}` }, '💬 Message'))),
+    membershipBox(r),
     h('div', { class: 'cols' },
       progressCard(r),
       journeyCard(s, r.events, { title: 'Level, streak and badges', id: 'journey' })),
@@ -267,7 +303,9 @@ async function load() {
   }
   listEl.replaceChildren(h('p', { class: 'muted small' }, 'Loading your students…'));
   try {
-    rows = build(await classData());
+    const [data, pl] = await Promise.all([classData(), classPlans()]);
+    rows = build(data);
+    plans = pl;
   } catch (err) {
     listEl.replaceChildren(h('p', { class: 'warn' }, `Couldn’t load your students: ${err.message}`));
     return;

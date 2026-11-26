@@ -1,17 +1,18 @@
 // Student lesson page: video, exercises, composer, checks, DAW round-trip, submission, feedback.
 
-import { chordsFound, runChecks } from './checks.js?v=202611232304';
-import { FORM_LABELS } from './form.js?v=202611232304';
-import { QuizView } from './quiz.js?v=202611232304';
-import { KIND_LABELS, LESSONS, findExercise, findLesson } from './lessons.js?v=202611232304';
-import { COURSE, courseLessons, lessonNeighbours } from './course.js?v=202611232304';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202611232304';
-import { renderChecks, renderMidiAnalysis } from './panels.js?v=202611232304';
-import { newProject, normalizeProject, setBars } from './project.js?v=202611232304';
-import { MAX_ATTACHMENT_BYTES, makeSubmission, parseAnswers, parseFeedback, submissionFileName } from './submission.js?v=202611232304';
-import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, readFileBytes, slug, store, toast, unpack } from './util.js?v=202611232304';
-import { Workspace } from './workspace.js?v=202611232304';
-import { awardXp, getSubmission, myProfile, myProgress, renderAccountWidget, saveProgress, submitOnline } from './auth.js?v=202611232304';
+import { chordsFound, runChecks } from './checks.js?v=202611262304';
+import { FORM_LABELS } from './form.js?v=202611262304';
+import { QuizView } from './quiz.js?v=202611262304';
+import { KIND_LABELS, LESSONS, findExercise, findLesson } from './lessons.js?v=202611262304';
+import { COURSE, courseLessons, lessonNeighbours } from './course.js?v=202611262304';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202611262304';
+import { renderChecks, renderMidiAnalysis } from './panels.js?v=202611262304';
+import { newProject, normalizeProject, setBars } from './project.js?v=202611262304';
+import { MAX_ATTACHMENT_BYTES, makeSubmission, parseAnswers, parseFeedback, submissionFileName } from './submission.js?v=202611262304';
+import { feedbackText, hasMemberPerks } from './plans.js?v=202611262304';
+import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, readFileBytes, slug, store, toast, unpack } from './util.js?v=202611262304';
+import { Workspace } from './workspace.js?v=202611262304';
+import { awardXp, getSubmission, myPlan, myProfile, myProgress, renderAccountWidget, saveProgress, submitOnline } from './auth.js?v=202611262304';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -547,6 +548,20 @@ function buildSubmission({ withFiles }) {
   });
 }
 
+/** How many pieces of feedback this account has left (free: 10 in total; members and class: 30 a month). */
+async function showFeedbackLeft(refresh = false) {
+  const plan = await myPlan(refresh).catch(() => null);
+  const el = $('#feedback-left');
+  if (!plan || plan.feedback_limit == null) { el.hidden = true; return; }
+  // Chat is for members and class students; a free account can't message the teacher.
+  if (!hasMemberPerks(plan.plan)) $('#ask-teacher').hidden = true;
+  const left = Math.max(0, plan.feedback_limit - plan.feedback_used);
+  el.replaceChildren(`Feedback: ${feedbackText(plan)}.`,
+    plan.plan === 'free' ? h('span', {}, ' ', h('a', { href: 'membership.html' }, left ? 'Members get 30 a month' : 'Become a member for 30 a month'), '.') : '');
+  el.hidden = false;
+  $('#submit-online').disabled = left === 0;
+}
+
 // Signed in: submit straight to the teacher's inbox (files are uploaded privately).
 let profile = null;
 async function setupAccount() {
@@ -556,6 +571,7 @@ async function setupAccount() {
   $('#name-label').hidden = signed;
   $('#submit-online').hidden = !signed;
   $('#ask-teacher').hidden = !signed || profile.role === 'teacher';
+  if (signed && profile.role !== 'teacher') showFeedbackLeft();
   const link = $('#signin-to-submit');
   link.hidden = signed;
   link.href = `account.html?next=${encodeURIComponent(`lesson.html?lesson=${lesson.id}&ex=${exercise?.id || ''}`)}`;
@@ -599,9 +615,11 @@ $('#submit-online').addEventListener('click', async () => {
       h('a', { href: `lesson.html?lesson=${lesson.id}&ex=${exercise.id}&submission=${id}` }, 'See what you sent'),
       ' · ', h('a', { href: 'account.html' }, 'My profile'));
   } catch (err) {
-    $('#submit-status').replaceChildren(`Not sent: ${err.message}`);
+    $('#submit-status').replaceChildren(`Not sent: ${err.message}`,
+      /membership/i.test(err.message) ? h('span', {}, ' ', h('a', { href: 'membership.html' }, 'See membership →')) : '');
   } finally {
     btn.disabled = false;
+    showFeedbackLeft(true);
   }
 });
 

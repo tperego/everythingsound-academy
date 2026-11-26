@@ -2,8 +2,8 @@
 // The URL and publishable key are meant to be public: the database's security rules (supabase/schema.sql)
 // decide what each signed-in person can read or change.
 
-import { h } from './util.js?v=202611232304';
-import { celebrate, summarise, xpChip } from './game.js?v=202611232304';
+import { h } from './util.js?v=202611262304';
+import { celebrate, summarise, xpChip } from './game.js?v=202611262304';
 
 const SUPABASE_URL = 'https://joiozvkdjhgmgrlsbooy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_XA9xQHE9c_juWcnk2V7y5g_hTS0pIIb';
@@ -50,6 +50,8 @@ function friendly(error) {
   if (/rate limit/i.test(m)) return 'Too many attempts. Please wait a few minutes and try again.';
   if (/same.*(old|previous|current).*password|different from the old/i.test(m)) return 'Choose a password you haven’t used before.';
   if (/email not confirmed/i.test(m)) return 'Please confirm your email first: open the link in the email we sent you (check your spam folder too).';
+  if (/feedback limit reached \(free\)/i.test(m)) return 'You’ve used your 10 free pieces of feedback. Members get 30 a month: see Membership in your profile.';
+  if (/feedback limit reached/i.test(m)) return 'You’ve used this month’s 30 pieces of feedback. More arrive on the 1st of the month.';
   if (/error sending confirmation email/i.test(m)) return 'The confirmation email couldn’t be sent right now. Please try again later, or ask your teacher.';
   if (/error sending (recovery|reset) email|smtp/i.test(m)) return 'The reset email couldn’t be sent right now. Please try again later, or ask your teacher.';
   return m || 'Something went wrong.';
@@ -113,6 +115,7 @@ export async function signOut() {
   await sb()?.auth.signOut();
   myProfile(true);
   xpPromise = null;
+  planPromise = null;
   // On a shared computer the next person shouldn't see this student's work: it's all in their account anyway.
   const keep = new Set(['es.views', 'es.view', 'es.hideMarked']);
   try {
@@ -275,6 +278,36 @@ export async function joinCourse(code) {
   return data;
 }
 
+// ---------- Plans and membership (supabase/membership.sql, js/plans.js) ----------
+
+let planPromise = null;
+/** {plan: 'free'|'member'|'class'|'teacher', feedback_used, feedback_limit, per_month, member_since}, or null (signed out, or before membership.sql). */
+export function myPlan(refresh = false) {
+  if (!planPromise || refresh) {
+    planPromise = (async () => {
+      if (!(await currentUser())) return null;
+      const { data, error } = await sb().rpc('my_plan');
+      if (error) return null;
+      return (Array.isArray(data) ? data[0] : data) || null;
+    })();
+  }
+  return planPromise;
+}
+
+/** Teacher only: every student's plan and feedback used, by student id. Empty before membership.sql. */
+export async function classPlans() {
+  const { data, error } = await sb().rpc('class_plans');
+  if (error) return new Map();
+  return new Map((data || []).map((r) => [r.user_id, r]));
+}
+
+/** Teacher only: start (true) or end (false) a student's membership. Returns their plan now. */
+export async function setMembership(userId, active, note = '') {
+  const { data, error } = await sb().rpc('set_membership', { p_user: userId, p_active: !!active, p_note: note });
+  if (error) throw new Error(/function|schema cache/i.test(error.message) ? 'Run supabase/membership.sql in Supabase first.' : friendly(error));
+  return data;
+}
+
 /** Newsletter: yes or no (supabase/mailing.sql). */
 export async function setNewsletter(on) {
   const { error } = await sb().rpc('set_newsletter', { p_on: !!on });
@@ -343,6 +376,7 @@ export async function submitOnline(sub, files = []) {
     attachments,
   }).select('id').single();
   if (error) throw new Error(friendly(error));
+  planPromise = null; // one less piece of feedback left
   return data.id;
 }
 
