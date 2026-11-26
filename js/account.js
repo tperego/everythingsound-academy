@@ -1,11 +1,11 @@
 // Account page: sign in / create account, then "My profile": progress, submissions and the teacher's feedback.
 
-import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, updateMyName } from './auth.js?v=202611262304';
-import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611262304';
-import { COURSE, courseLessons } from './course.js?v=202611262304';
-import { findExercise } from './lessons.js?v=202611262304';
-import { PLAN_LABEL, feedbackText } from './plans.js?v=202611262304';
-import { h, store, toast } from './util.js?v=202611262304';
+import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202611262313';
+import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611262313';
+import { COURSE, courseLessons } from './course.js?v=202611262313';
+import { findExercise } from './lessons.js?v=202611262313';
+import { PLAN_LABEL, feedbackText } from './plans.js?v=202611262313';
+import { h, store, toast } from './util.js?v=202611262313';
 
 const NEWS_TEXT = 'Email me about new lessons, courses and events from Everything Sound Academy (you can stop any time)';
 
@@ -353,14 +353,18 @@ async function renderProfile(p) {
       e.target.disabled = false;
     } }), ` ${NEWS_TEXT}`) : '';
 
-  // Membership: this account's plan and the feedback left (supabase/membership.sql).
+  // Membership: this account's plan, the feedback left and the next booked session.
+  const next = plan && !teacher && plan.plan !== 'free'
+    ? ((await upcomingSessions().catch(() => null)) || []).find((x) => x.mine) : null;
   const membershipCard = plan && !teacher ? h('section', { class: 'card membership-card' },
     h('div', {},
       h('p', { class: 'eyebrow' }, 'Membership'),
       h('h2', {}, PLAN_LABEL[plan.plan] || 'Free'),
       h('p', { class: 'muted small' }, `Feedback from Dr Tommaso: ${feedbackText(plan)}.`,
-        plan.plan === 'free' ? ' Members get live group sessions, a private session, 30 pieces of feedback a month and the Recording course.' : '')),
-    h('a', { class: `btn${plan.plan === 'free' ? ' primary' : ''}`, href: 'membership.html' }, plan.plan === 'free' ? 'See membership' : 'Sessions and bookings')) : '';
+        plan.plan === 'free' ? ' Members get live group sessions, a private session, 30 pieces of feedback a month and the Recording course.' : ''),
+      next ? h('p', { class: 'small' }, h('strong', {}, 'Next session: '),
+        `${new Date(next.starts_at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${next.title || (next.kind === 'group' ? 'Group session' : 'Private session')}`) : ''),
+    h('a', { class: `btn${plan.plan === 'free' ? ' primary' : ''}`, href: plan.plan === 'free' ? 'membership.html' : 'membership.html#sessions' }, plan.plan === 'free' ? 'See membership' : next ? 'My sessions' : 'Book a session')) : '';
 
   main.replaceChildren(
     head,

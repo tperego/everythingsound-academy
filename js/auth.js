@@ -2,8 +2,8 @@
 // The URL and publishable key are meant to be public: the database's security rules (supabase/schema.sql)
 // decide what each signed-in person can read or change.
 
-import { h } from './util.js?v=202611262304';
-import { celebrate, summarise, xpChip } from './game.js?v=202611262304';
+import { h } from './util.js?v=202611262313';
+import { celebrate, summarise, xpChip } from './game.js?v=202611262313';
 
 const SUPABASE_URL = 'https://joiozvkdjhgmgrlsbooy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_XA9xQHE9c_juWcnk2V7y5g_hTS0pIIb';
@@ -306,6 +306,53 @@ export async function setMembership(userId, active, note = '') {
   const { data, error } = await sb().rpc('set_membership', { p_user: userId, p_active: !!active, p_note: note });
   if (error) throw new Error(/function|schema cache/i.test(error.message) ? 'Run supabase/membership.sql in Supabase first.' : friendly(error));
   return data;
+}
+
+// ---------- Live sessions and booking (supabase/sessions.sql) ----------
+
+function sessionError(error) {
+  const m = String(error?.message || '');
+  if (/function|schema cache/i.test(m)) return 'Booking isn’t switched on yet (supabase/sessions.sql).';
+  if (/booking is for members/i.test(m)) return 'Booking sessions is for members.';
+  if (/session full/i.test(m)) return 'Sorry, that session is full.';
+  if (/allowance used \(group\)/i.test(m)) return 'You’ve booked your 2 group sessions for that month.';
+  if (/allowance used \(private\)/i.test(m)) return 'You’ve booked your private session for that month.';
+  if (/already started/i.test(m)) return 'That session has already started.';
+  if (/too late to cancel/i.test(m)) return 'It’s less than 24 hours before the session, so it can’t be cancelled here. Message Dr Tommaso instead.';
+  if (/not found/i.test(m)) return 'That session no longer exists.';
+  return friendly(error);
+}
+
+/** Upcoming sessions with what this account can do; null before sessions.sql (or signed out). */
+export async function upcomingSessions() {
+  if (!(await currentUser())) return null;
+  const { data, error } = await sb().rpc('upcoming_sessions');
+  if (error) return null;
+  return data || [];
+}
+
+export async function bookSession(id) {
+  const { error } = await sb().rpc('book_session', { p_session: id });
+  if (error) throw new Error(sessionError(error));
+}
+
+export async function cancelBooking(id) {
+  const { error } = await sb().rpc('cancel_booking', { p_session: id });
+  if (error) throw new Error(sessionError(error));
+}
+
+/** Teacher: add (id null) or change a session. */
+export async function saveSession(s) {
+  const { data, error } = await sb().rpc('save_session', {
+    p_id: s.id || null, p_kind: s.kind, p_title: s.title || '', p_starts: s.starts, p_minutes: s.minutes, p_seats: s.seats, p_link: s.link || '', p_notes: s.notes || '',
+  });
+  if (error) throw new Error(/must start with https/i.test(error.message) ? 'The meeting link must start with https://' : sessionError(error));
+  return data;
+}
+
+export async function cancelSession(id) {
+  const { error } = await sb().rpc('cancel_session', { p_session: id });
+  if (error) throw new Error(sessionError(error));
 }
 
 /** Newsletter: yes or no (supabase/mailing.sql). */

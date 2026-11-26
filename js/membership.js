@@ -1,12 +1,17 @@
-// Membership page: the free plan and the monthly membership, this account's plan and what's left this month.
-// Payments and bookings happen on Stripe and Cal.com (links in js/plans.js); the teacher turns a
-// membership on or off from the Students page until a Stripe webhook does it automatically.
+// Membership page: the free plan and the monthly membership, this account's plan, and live sessions.
+// Members and class students book sessions here, up to their monthly allowance (supabase/sessions.sql);
+// the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
+// the teacher turns a membership on or off from the Students page.
 
-import { currentUser, myPlan, myProfile, renderAccountWidget } from './auth.js?v=202611262304';
-import { LINKS, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202611262304';
-import { h } from './util.js?v=202611262304';
+import { bookSession, cancelBooking, cancelSession, currentUser, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202611262313';
+import { LINKS, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202611262313';
+import { h, toast } from './util.js?v=202611262313';
 
 const $ = (s) => document.querySelector(s);
+const KIND = { group: 'Group session', private: 'Private session' };
+const fmtWhen = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const monthKey = (t) => new Date(t).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Europe/London' });
+const safeLink = (u) => (/^https:\/\//i.test(u || '') ? u : '');
 
 function joinUrl(userId) {
   if (!LINKS.join) return '';
@@ -15,14 +20,164 @@ function joinUrl(userId) {
   return u.href;
 }
 
-function bookButtons() {
-  return h('div', { class: 'row wrap' },
-    LINKS.bookGroup ? h('a', { class: 'btn primary', href: LINKS.bookGroup, target: '_blank', rel: 'noopener' }, 'Book a group session') : h('span', { class: 'muted small' }, 'Group session booking opens soon.'),
-    LINKS.bookPrivate ? h('a', { class: 'btn', href: LINKS.bookPrivate, target: '_blank', rel: 'noopener' }, 'Book my private session') : '',
-    LINKS.manage ? h('a', { class: 'btn ghost', href: LINKS.manage, target: '_blank', rel: 'noopener' }, 'Manage or cancel') : '');
+// ---------- Calendar file ----------
+
+function icsFor(s) {
+  const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const start = new Date(s.starts_at);
+  const end = new Date(start.getTime() + s.minutes * 60000);
+  const esc = (t) => String(t || '').replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
+  const title = `${s.title || KIND[s.kind]} · Everything Sound Academy`;
+  const text = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Everything Sound Academy//Sessions//EN', 'BEGIN:VEVENT',
+    `UID:${s.id}@everythingsoundacademy.com`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+    `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc([s.notes, safeLink(s.link)].filter(Boolean).join('\n'))}`,
+    safeLink(s.link) ? `URL:${safeLink(s.link)}` : '', 'END:VEVENT', 'END:VCALENDAR',
+  ].filter(Boolean).join('\r\n');
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), download: 'session.ics' });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function card(id, plan, current, action) {
+// ---------- Sessions ----------
+
+async function act(fn, ok) {
+  try { await fn(); toast(ok); await drawSessions(); } catch (err) { toast(err.message); }
+}
+
+function sessionRow(s, teacher) {
+  const left = Math.max(0, s.seats - s.taken);
+  const soon = new Date(s.starts_at).getTime() - Date.now() < 24 * 3600 * 1000;
+  const started = new Date(s.starts_at).getTime() <= Date.now();
+  const link = safeLink(s.link);
+  let action;
+  if (teacher) {
+    action = h('div', { class: 'row wrap' },
+      link ? h('a', { class: 'btn small', href: link, target: '_blank', rel: 'noopener' }, 'Open the link') : h('span', { class: 'muted small' }, 'No link yet'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => editSession(s) }, 'Edit'),
+      h('button', { type: 'button', class: 'btn small ghost', onclick: () => { if (confirm(`Cancel this session? ${s.taken ? `${s.taken} booked student${s.taken === 1 ? '' : 's'} get it back to book another.` : ''}`)) act(() => cancelSession(s.id), 'Session cancelled.'); } }, 'Cancel session'));
+  } else if (s.mine) {
+    action = h('div', { class: 'row wrap' },
+      h('span', { class: 'badge ok' }, '✓ Booked'),
+      link ? h('a', { class: 'btn small primary', href: link, target: '_blank', rel: 'noopener' }, 'Join') : h('span', { class: 'muted small' }, 'The link appears here before it starts'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => icsFor(s) }, 'Add to calendar'),
+      !soon ? h('button', { type: 'button', class: 'btn small ghost', onclick: () => { if (confirm('Cancel your booking? You can book another session instead.')) act(() => cancelBooking(s.id), 'Booking cancelled.'); } }, 'Cancel') : '');
+  } else if (!s.can_book) {
+    action = h('a', { class: 'btn small', href: '#plan-cards' }, 'For members');
+  } else if (started) {
+    action = h('span', { class: 'muted small' }, 'Started');
+  } else if (!left) {
+    action = h('span', { class: 'muted small' }, 'Full');
+  } else if (s.month_used >= s.month_limit) {
+    action = h('span', { class: 'muted small' }, `You’ve booked your ${s.kind === 'group' ? '2 group sessions' : 'private session'} for ${monthKey(s.starts_at).split(' ')[0]}`);
+  } else {
+    action = h('button', { type: 'button', class: 'btn small primary', onclick: () => act(() => bookSession(s.id), 'Booked! It’s in your list.') }, 'Book');
+  }
+  return h('li', { class: `session${s.mine ? ' mine' : ''}` },
+    h('div', { class: 'session-when' }, h('strong', {}, fmtWhen(s.starts_at)), h('span', { class: 'muted small' }, `${s.minutes} min`)),
+    h('div', { class: 'session-what' },
+      h('span', {}, h('span', { class: `plan-pill ${s.kind === 'group' ? 'class' : 'member'}` }, KIND[s.kind])),
+      h('strong', {}, s.title || KIND[s.kind]),
+      s.notes ? h('span', { class: 'muted small' }, s.notes) : '',
+      h('span', { class: 'muted small' }, teacher
+        ? `${s.taken} of ${s.seats} booked${s.attendees?.length ? `: ${s.attendees.join(', ')}` : ''}`
+        : s.kind === 'group' ? `${left} of ${s.seats} seats left` : s.mine ? 'Booked for you' : left ? 'Free slot' : 'Taken')),
+    h('div', { class: 'session-act' }, action));
+}
+
+async function drawSessions() {
+  const box = $('#sessions');
+  const [list, profile] = await Promise.all([upcomingSessions(), myProfile().catch(() => null)]);
+  if (!list) { box.hidden = true; return; }
+  const teacher = profile?.role === 'teacher';
+  box.hidden = false;
+  // Group by month, with this account's allowance for each month.
+  const months = new Map();
+  for (const s of list) {
+    const m = monthKey(s.starts_at);
+    if (!months.has(m)) months.set(m, []);
+    months.get(m).push(s);
+  }
+  const body = list.length ? [...months].map(([m, ss]) => {
+    const g = ss.find((s) => s.kind === 'group');
+    const p = ss.find((s) => s.kind === 'private');
+    const allowance = !teacher && ss[0].can_book
+      ? [g ? `group ${g.month_used} of ${g.month_limit}` : '', p ? `private ${p.month_used} of ${p.month_limit}` : ''].filter(Boolean).join(' · ')
+      : '';
+    return h('div', { class: 'session-month' },
+      h('h3', {}, m, allowance ? h('span', { class: 'muted small' }, ` · you’ve booked ${allowance}`) : ''),
+      h('ul', { class: 'session-list' }, ss.map((s) => sessionRow(s, teacher))));
+  }) : [h('p', { class: 'muted' }, teacher ? 'No sessions yet. Add the first one below.' : 'No sessions are scheduled yet. New dates appear here.')];
+  box.replaceChildren(
+    h('h2', {}, 'Live sessions'),
+    h('p', { class: 'muted small' }, teacher
+      ? 'Students see these and book them. Members and class students can book 2 group sessions and 1 private session each month; free accounts see them but can’t book.'
+      : 'Members book 2 group sessions and a 30-minute private session each month. Cancel 24 hours or more before and you get the session back. Times are in your time zone.'),
+    ...body,
+    teacher ? sessionForm() : '');
+}
+
+// ---------- Teacher: add or edit a session ----------
+
+const localInput = (t) => {
+  const d = new Date(t);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+let editing = null;
+function editSession(s) {
+  editing = s;
+  drawSessions().then(() => $('#session-form')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+}
+
+function sessionForm() {
+  const s = editing;
+  const field = (label, input) => h('label', { class: 'field' }, label, input);
+  const kind = h('select', { name: 'kind' }, h('option', { value: 'group' }, 'Group session'), h('option', { value: 'private' }, 'Private session'));
+  kind.value = s?.kind || 'group';
+  const minutes = h('input', { type: 'number', name: 'minutes', min: 10, max: 240, step: 5, value: s?.minutes || 60 });
+  const seats = h('input', { type: 'number', name: 'seats', min: 1, max: 100, value: s?.seats || 8 });
+  kind.addEventListener('change', () => {
+    if (kind.value === 'private') { minutes.value = 30; seats.value = 1; } else { minutes.value = 60; seats.value = 8; }
+  });
+  return h('form', {
+    class: 'card session-form', id: 'session-form',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const starts = new Date(f.starts.value);
+      if (Number.isNaN(starts.getTime())) { toast('Choose a date and time.'); return; }
+      const btn = f.querySelector('button[type=submit]');
+      btn.disabled = true;
+      try {
+        await saveSession({ id: s?.id, kind: f.kind.value, title: f.title.value.trim(), starts: starts.toISOString(), minutes: Number(f.minutes.value), seats: Number(f.seats.value), link: f.link.value.trim(), notes: f.notes.value.trim() });
+        toast(s ? 'Session saved.' : 'Session added.');
+        editing = null;
+        await drawSessions();
+      } catch (err) { toast(err.message); btn.disabled = false; }
+    },
+  },
+    h('h3', {}, s ? 'Edit the session' : 'Add a session'),
+    h('div', { class: 'session-form-grid' },
+      field('Type', kind),
+      field('Title', h('input', { type: 'text', name: 'title', maxlength: 120, placeholder: 'e.g. Cadences and harmonic gravity', value: s?.title || '' })),
+      field('Starts', h('input', { type: 'datetime-local', name: 'starts', required: true, value: s ? localInput(s.starts_at) : '' })),
+      field('Minutes', minutes),
+      field('Seats', seats),
+      field('Meeting link (Google Meet, Zoom…)', h('input', { type: 'url', name: 'link', placeholder: 'https://meet.google.com/…', value: s?.link || '' }))),
+    field('Notes for students (optional)', h('input', { type: 'text', name: 'notes', maxlength: 500, placeholder: 'What to prepare, what we’ll cover', value: s?.notes || '' })),
+    h('p', { class: 'muted small' }, 'Only students booked on the session (and you) can see the link. For private sessions, add one per free slot: 1 seat, 30 minutes.'),
+    h('div', { class: 'row wrap' },
+      h('button', { type: 'submit', class: 'btn primary' }, s ? 'Save changes' : 'Add the session'),
+      s ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { editing = null; drawSessions(); } }, 'Stop editing') : ''));
+}
+
+// ---------- Plans ----------
+
+function card(id, current, action) {
   const p = PLANS[id];
   return h('section', { class: `card plan-card${id === 'member' ? ' featured' : ''}${current ? ' current' : ''}` },
     h('div', { class: 'plan-top' },
@@ -37,7 +192,6 @@ async function render() {
   renderAccountWidget($('#account-widget'));
   const [user, profile, plan] = await Promise.all([currentUser(), myProfile().catch(() => null), myPlan().catch(() => null)]);
   const kind = plan?.plan || (profile?.role === 'teacher' ? 'teacher' : user ? 'free' : null);
-  const perks = kind === 'member' || kind === 'class' || kind === 'teacher';
 
   // This account's plan.
   const mine = $('#my-plan');
@@ -52,7 +206,7 @@ async function render() {
         h('p', { class: 'muted small' }, kind === 'teacher' ? 'No limits.' : `Feedback from Dr Tommaso: ${feedbackText(plan)}.`,
           kind === 'class' ? ' You joined with a class code, so the member perks are included.' : '',
           plan?.member_since ? ` Member since ${new Date(plan.member_since).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}.` : '')),
-      perks ? bookButtons() : ''));
+      kind === 'member' && LINKS.manage ? h('a', { class: 'btn ghost', href: LINKS.manage, target: '_blank', rel: 'noopener' }, 'Manage or cancel') : ''));
   }
 
   // The two plans side by side.
@@ -65,20 +219,19 @@ async function render() {
         h('p', { class: 'muted small' }, 'Tick “Email me about new lessons…” in your profile and you’ll hear first.'));
   const freeAction = user ? '' : h('a', { class: 'btn', href: 'account.html?next=membership.html' }, 'Create a free account');
   $('#plan-cards').replaceChildren(
-    card('free', plan, kind === 'free', freeAction),
-    card('member', plan, kind === 'member' || kind === 'class', memberAction));
+    card('free', kind === 'free', freeAction),
+    card('member', kind === 'member' || kind === 'class', memberAction));
 
   // The teacher sees what still needs setting up.
-  if (kind === 'teacher') {
-    const missing = Object.entries({ join: 'Stripe Payment Link (join)', manage: 'Stripe customer portal (cancel)', bookGroup: 'Cal.com group sessions', bookPrivate: 'Cal.com private session' })
-      .filter(([k]) => !LINKS[k]).map(([, v]) => v);
-    if (missing.length) {
-      $('#plan-cards').after(h('section', { class: 'card warn-card' },
-        h('strong', {}, 'Teacher: still to set up'),
-        h('p', { class: 'small' }, `Not linked yet: ${missing.join(', ')}. Send the links to Claude to add them to js/plans.js. Until then, students see “Opening soon”.`),
-        h('p', { class: 'small' }, 'When someone subscribes or cancels, turn their membership on or off on the Students page.')));
-    }
+  if (kind === 'teacher' && (!LINKS.join || !LINKS.manage)) {
+    const missing = [!LINKS.join && 'how to pay (a Stripe Payment Link or standing order details)', !LINKS.manage && 'how to cancel (Stripe’s customer portal)'].filter(Boolean);
+    $('#plan-cards').after(h('section', { class: 'card warn-card' },
+      h('strong', {}, 'Teacher: still to set up'),
+      h('p', { class: 'small' }, `Not on the page yet: ${missing.join('; ')}. Until then, students see “Opening soon”.`),
+      h('p', { class: 'small' }, 'When someone starts or stops paying, turn their membership on or off on the Students page.')));
   }
+
+  if (user) await drawSessions();
 }
 
 render();

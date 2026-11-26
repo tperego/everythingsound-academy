@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <title>Membership · Everything Sound Academy</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e8743b'/%3E%3Cpath d='M12 22V9l11-2v13' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='9.5' cy='22' r='3' fill='white'/%3E%3Ccircle cx='20.5' cy='20' r='3' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/app.css?v=202611262304">
+  <link rel="stylesheet" href="css/app.css?v=202611262313">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -32,6 +32,7 @@
       <p class="lead">The whole Music Theory course is yours with a free account. Members also get live sessions, private time, more feedback and the Recording course. Cancel any time.</p>
       <div id="my-plan"></div>
     </section>
+    <section class="card sessions" id="sessions" hidden></section>
     <div class="plan-cards" id="plan-cards"></div>
     <section class="card plans-faq">
       <h2>Good to know</h2>
@@ -43,7 +44,7 @@
         <dt>What counts as a piece of feedback?</dt>
         <dd>Every exercise you send to Dr Tommaso to mark. Free accounts have 10 in total; members have 30 every month, starting again on the 1st.</dd>
         <dt>Do unused sessions carry over?</dt>
-        <dd>No: each month brings 2 group sessions and one private session, and they don’t add up.</dd>
+        <dd>No: each month brings 2 group sessions and one private session, and they don’t add up. Book them in Live sessions on this page; if you cancel 24 hours or more before, you get the session back.</dd>
         <dt>I’m in Dr Tommaso’s class.</dt>
         <dd>If you joined with a class code, you already have the member perks for as long as you’re in the class.</dd>
       </dl>
@@ -55,6 +56,6 @@
     <a href="chat.html" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="tab-label">Chat</span><span class="chat-badge tab-badge" hidden></span></a>
     <a href="account.html" data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="tab-label">Profile</span></a>
   </nav>
-  <script type="module" src="js/membership.js?v=202611262304"></script>
+  <script type="module" src="js/membership.js?v=202611262313"></script>
 </body>
 </html>

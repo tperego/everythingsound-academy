@@ -1,5 +1,6 @@
 // The Academy's plans in one place. Keep the feedback numbers the same as supabase/membership.sql.
-// Links stay empty until the matching Stripe or Cal.com page exists; the site then shows "opens soon".
+// Links stay empty until the payment page exists; the site then shows "Opening soon".
+// Sessions are booked inside the Academy (supabase/sessions.sql): 2 group and 1 private a month.
 
 export const PLANS = {
   free: {
@@ -34,8 +35,6 @@ export const PLANS = {
 export const LINKS = {
   join: '',          // Stripe Payment Link for the £29 monthly subscription
   manage: '',        // Stripe customer portal: change card or cancel
-  bookGroup: '',     // Cal.com page for the group sessions
-  bookPrivate: '',   // Cal.com page for the private session
 };
 
 /** 'member' and 'class' get the member perks; 'teacher' has no limits. */

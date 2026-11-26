@@ -1,8 +1,8 @@
 // Auto-checks. Each exercise lists checks as data; each check returns {label, pass, detail}.
 
-import { chordAtBeat, chordEvents } from './project.js?v=202611262304';
-import { chordInfo, midiForDegree, keyText } from './theory.js?v=202611262304';
-import { baseLetter, comparePhrases, phraseCount, phraseNotes } from './form.js?v=202611262304';
+import { chordAtBeat, chordEvents } from './project.js?v=202611262313';
+import { chordInfo, midiForDegree, keyText } from './theory.js?v=202611262313';
+import { baseLetter, comparePhrases, phraseCount, phraseNotes } from './form.js?v=202611262313';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const listBars = (arr) => arr.join(', ');

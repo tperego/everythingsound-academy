@@ -811,3 +811,17 @@ a.btn { text-decoration: none; display: inline-block; }
 .membership-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; }
 .membership-card h2 { margin: 0 0 4px; }
 .sub-text strong .plan-pill { margin-left: 8px; vertical-align: 1px; font-weight: 700; }
+
+/* Live sessions */
+.sessions h2 { margin-top: 0; }
+.session-month h3 { margin: 18px 0 8px; font-size: 1rem; }
+.session-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.session { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px 16px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.session.mine { border-color: var(--ok); }
+.session-when, .session-what { display: grid; gap: 2px; min-width: 0; }
+.session-act { justify-self: end; }
+@media (max-width: 640px) { .session { grid-template-columns: 1fr; } .session-act { justify-self: start; } }
+.session-form { margin-top: 18px; background: var(--surface-2); }
+.session-form h3 { margin-top: 0; }
+.session-form-grid { display: grid; gap: 8px 14px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.session-form .field input, .session-form .field select { width: 100%; }
