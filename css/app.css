@@ -661,8 +661,21 @@ a.btn { text-decoration: none; display: inline-block; }
 .xp-banner-icon { font-size: 2rem; }
 @media (prefers-reduced-motion: reduce) {
   #xp-pop.show { animation: none; opacity: 1; }
-  .xp-banner { transition: none; }
+  .xp-banner, .zen-pop { transition: none; }
 }
+/* The Zen Master's word when a lesson is finished (js/zen-moment.js). */
+.zen-pop {
+  position: fixed; left: 20px; bottom: 20px; z-index: 59; width: 380px; max-width: calc(100% - 32px);
+  display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: start;
+  background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: var(--radius);
+  padding: 12px 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+  transform: translateY(calc(100% + 40px)); transition: transform 0.45s ease-out;
+}
+.zen-pop.show { transform: translateY(0); }
+.zen-pop .zen-master svg { width: 76px; height: 76px; display: block; }
+.zen-pop-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.zen-pop .zen-words { margin: 6px 0 10px; padding: 10px 12px; font-size: 0.98rem; }
+.zen-pop .row { gap: 10px; align-items: center; }
 
 /* ---------- Phone: app-style top bar and bottom tab bar ---------- */
 .tabbar { display: none; }
@@ -698,6 +711,8 @@ a.btn { text-decoration: none; display: inline-block; }
   #toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
   #xp-pop { bottom: calc(80px + env(safe-area-inset-bottom)); right: 14px; }
   .xp-banner { top: calc(10px + env(safe-area-inset-top)); }
+  .zen-pop { left: 12px; right: 12px; width: auto; max-width: none; bottom: calc(72px + env(safe-area-inset-bottom)); grid-template-columns: 56px 1fr; }
+  .zen-pop .zen-master svg { width: 56px; height: 56px; }
   body.chat-page { padding-bottom: 0; }
   .chat-page .chat-layout { height: calc(100dvh - 53px - 62px - env(safe-area-inset-bottom)); min-height: 0; border: 0; }
 }

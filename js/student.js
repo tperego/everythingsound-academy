@@ -1,18 +1,19 @@
 // Student lesson page: video, exercises, composer, checks, DAW round-trip, submission, feedback.
 
-import { chordsFound, runChecks } from './checks.js?v=202611281654';
-import { FORM_LABELS } from './form.js?v=202611281654';
-import { QuizView } from './quiz.js?v=202611281654';
-import { KIND_LABELS, LESSONS, findExercise, findLesson } from './lessons.js?v=202611281654';
-import { COURSE, courseLessons, lessonNeighbours } from './course.js?v=202611281654';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202611281654';
-import { renderChecks, renderMidiAnalysis } from './panels.js?v=202611281654';
-import { newProject, normalizeProject, setBars } from './project.js?v=202611281654';
-import { MAX_ATTACHMENT_BYTES, makeSubmission, parseAnswers, parseFeedback, submissionFileName } from './submission.js?v=202611281654';
-import { feedbackText, hasMemberPerks } from './plans.js?v=202611281654';
-import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, readFileBytes, slug, store, toast, unpack } from './util.js?v=202611281654';
-import { Workspace } from './workspace.js?v=202611281654';
-import { awardXp, getSubmission, myPlan, myProfile, myProgress, renderAccountWidget, saveProgress, submitOnline } from './auth.js?v=202611281654';
+import { chordsFound, runChecks } from './checks.js?v=202611282115';
+import { FORM_LABELS } from './form.js?v=202611282115';
+import { QuizView } from './quiz.js?v=202611282115';
+import { KIND_LABELS, LESSONS, findExercise, findLesson } from './lessons.js?v=202611282115';
+import { COURSE, courseLessons, lessonNeighbours } from './course.js?v=202611282115';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202611282115';
+import { renderChecks, renderMidiAnalysis } from './panels.js?v=202611282115';
+import { newProject, normalizeProject, setBars } from './project.js?v=202611282115';
+import { MAX_ATTACHMENT_BYTES, makeSubmission, parseAnswers, parseFeedback, submissionFileName } from './submission.js?v=202611282115';
+import { feedbackText, hasMemberPerks } from './plans.js?v=202611282115';
+import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, readFileBytes, slug, store, toast, unpack } from './util.js?v=202611282115';
+import { Workspace } from './workspace.js?v=202611282115';
+import { masterMoment, prepareMoment } from './zen-moment.js?v=202611282115';
+import { awardXp, getSubmission, myPlan, myProfile, myProgress, renderAccountWidget, saveProgress, submitOnline } from './auth.js?v=202611282115';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -27,8 +28,10 @@ const answersKey = (ex) => `es.answers.${lesson.id}.${ex.id}`;
 let answers = { formLabels: [], sameRhythm: [], samePitch: [] }; // form-analysis answers for the open exercise
 const midiKey = (ex) => `es.midi.${lesson.id}.${ex.id}`;
 const statusAll = () => store.get(`es.status.${lesson.id}`, {});
+const isDone = (st) => lesson.exercises.every((e) => st[e.id] === 'passed' || st[e.id] === 'submitted');
 function setStatus(exId, status) {
   const all = statusAll();
+  const wasDone = isDone(all);
   const rank = { tried: 1, passed: 2, submitted: 3 };
   if ((rank[status] || 0) >= (rank[all[exId]] || 0)) {
     all[exId] = status;
@@ -39,9 +42,26 @@ function setStatus(exId, status) {
   // XP: the database gives it once per exercise, so asking again is harmless.
   if (status === 'passed' || status === 'submitted') {
     awardXp(status, `${lesson.id}/${exId}`);
-    const now = statusAll();
-    if (lesson.exercises.every((e) => now[e.id] === 'passed' || now[e.id] === 'submitted')) awardXp('lesson', lesson.id);
+    if (isDone(statusAll())) {
+      awardXp('lesson', lesson.id);
+      if (!wasDone && !feedback) zenMoment(lesson);
+    }
   }
+}
+
+/** The lesson is finished: the Zen Master has a word. Progress from other devices first, so he knows
+ *  whether this also finished the module or the course. */
+async function zenMoment(l) {
+  const remote = await myProgress().catch(() => null);
+  if (remote) {
+    const rank = { tried: 1, passed: 2, submitted: 3 };
+    for (const [lessonId, ex] of Object.entries(remote)) {
+      const all = store.get(`es.status.${lessonId}`, {});
+      for (const [k, v] of Object.entries(ex)) if ((rank[v] || 0) > (rank[all[k]] || 0)) all[k] = v;
+      store.set(`es.status.${lessonId}`, all);
+    }
+  }
+  masterMoment(l);
 }
 
 const ws = new Workspace($('#workspace'), {
@@ -683,6 +703,7 @@ function showFeedback(fb, { pending = false } = {}) {
 
 async function start() {
   renderLesson();
+  prepareMoment(lesson);
   setupAccount().catch(() => {});
   // From "My profile": a submission stored in the account, with the teacher's feedback if it's marked.
   const subId = params.get('submission');

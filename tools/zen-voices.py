@@ -103,7 +103,9 @@ def main():
         sys.exit('The voice ID and the key are the same text: set the key again (see the line above).')
 
     lines = read_lines()
-    words = dict(lines)
+    # A line can have a third part: how to say it (emphasis, pauses), when that differs from the words on screen.
+    spoken = {l[0]: (l[2] if len(l) > 2 and l[2] else l[1]) for l in lines}
+    words = spoken
     OUT.mkdir(parents=True, exist_ok=True)
 
     if args.trial:
@@ -118,7 +120,7 @@ def main():
         print(f'Made audio/zen/_try.mp3: "{words[args.trial]}". Listen, then run again without --try. (_try.mp3 is never published.)')
         return
 
-    todo = [(i, t) for i, t in lines if (not args.only or i in args.only)]
+    todo = [(l[0], spoken[l[0]]) for l in lines if (not args.only or l[0] in args.only)]
     unknown = set(args.only or []) - set(words)
     if unknown:
         sys.exit(f'No line called {", ".join(sorted(unknown))}.')

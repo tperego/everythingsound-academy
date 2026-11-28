@@ -1,11 +1,11 @@
 // Account page: sign in / create account, then "My profile": progress, submissions and the teacher's feedback.
 
-import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202611281654';
-import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611281654';
-import { COURSE, courseLessons } from './course.js?v=202611281654';
-import { findExercise } from './lessons.js?v=202611281654';
-import { PLAN_LABEL, feedbackText } from './plans.js?v=202611281654';
-import { h, store, toast } from './util.js?v=202611281654';
+import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202611282115';
+import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611282115';
+import { COURSE, courseLessons } from './course.js?v=202611282115';
+import { findExercise } from './lessons.js?v=202611282115';
+import { PLAN_LABEL, feedbackText } from './plans.js?v=202611282115';
+import { h, store, toast } from './util.js?v=202611282115';
 
 const NEWS_TEXT = 'Email me about new lessons, courses and events from Everything Sound Academy (you can stop any time)';
 
