@@ -1,16 +1,16 @@
 // Scenes (record2.html): scripted, vertical scenes for short videos, one per hook in the TikTok plan.
 // Separate from the course: nothing here signs in, saves progress or awards XP.
 
-import { Player } from './audio.js?v=202611282307';
-import { keyboardSvg } from './piano.js?v=202611282307';
-import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611282307';
-import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611282307';
-import { SCENES as SPECIALS } from './scene-specials.js?v=202611282307';
-import { SCENES as EXTRAS } from './scene-classics.js?v=202611282307';
-import { SCENES as ZEN } from './scene-zen.js?v=202611282307';
-import { LINES } from './zen-lines.js?v=202611282307';
-import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202611282307';
-import { h } from './util.js?v=202611282307';
+import { Player } from './audio.js?v=202611282328';
+import { keyboardSvg } from './piano.js?v=202611282328';
+import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611282328';
+import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611282328';
+import { SCENES as SPECIALS } from './scene-specials.js?v=202611282328';
+import { SCENES as EXTRAS } from './scene-classics.js?v=202611282328';
+import { SCENES as ZEN } from './scene-zen.js?v=202611282328';
+import { LINES } from './zen-lines.js?v=202611282328';
+import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202611282328';
+import { h } from './util.js?v=202611282328';
 
 const $ = (s) => document.querySelector(s);
 const SCENES = [...WEEKS_1_3, ...WEEKS_4_10, ...SPECIALS, ...EXTRAS, ...ZEN];
@@ -318,7 +318,8 @@ class Stage {
   }
   // --- the Zen Master (duets) ---
   /** Show the Master and let him say line `id` (zen-lines.js) in his recorded voice; resolves when he has finished. */
-  async zen(id, { after = 0.5 } = {}) {
+  /** beat: seconds of silence first (he stares, "…"), for comic timing before a mean line. */
+  async zen(id, { after = 0.5, beat = 0 } = {}) {
     const box = this.slots.zen;
     if (!box.firstChild) {
       const fig = h('div', { class: 'zen-master', 'aria-hidden': 'true' });
@@ -326,15 +327,20 @@ class Stage {
       box.replaceChildren(fig, h('div', { class: 'sc-zen-col' }, h('span', { class: 'sc-who' }, 'Music Theory Zen Master'), h('blockquote', { class: 'sc-zen-words' })));
     }
     box.hidden = false;
-    box.classList.remove('you');
+    box.classList.remove('watching');
     const fig = box.querySelector('.zen-master');
     const words = box.querySelector('.sc-zen-words');
+    if (beat) {
+      words.textContent = '…';
+      words.classList.remove('in'); void words.offsetWidth; words.classList.add('in');
+      await sleep(beat);
+    }
     words.textContent = WORDS.get(id) || id;
     words.classList.remove('in'); void words.offsetWidth; words.classList.add('in');
     fig.classList.add('speaking');
     await new Promise((done) => {
       const end = () => { fig.classList.remove('speaking'); done(); };
-      speak(id, end);
+      speak(id, end, { rate: Number($('#zen-speed').value) || 1 });
       setTimeout(end, 20000 / SPEED); // only if the voice never says it has ended
     });
     await sleep(after);
@@ -347,6 +353,13 @@ class Stage {
     this.slots.ask.replaceChildren();
   }
   hideZen() { this.slots.zen.hidden = true; hush(); }
+  /** The Master stays on screen, small and silent, watching you answer. */
+  zenWatch() {
+    const box = this.slots.zen;
+    if (!box.firstChild) return;
+    box.classList.add('watching');
+    box.querySelector('.sc-zen-words').textContent = '';
+  }
 
   /** Reset everything between parts of a scene (the Master stays). */
   reset() { this.cap(''); this.tag(''); this.clearVis(); this.hideChips(); this.clearAsk(); }
@@ -383,7 +396,7 @@ const groups = [...new Set(SCENES.map(groupOf))].map((g) => h('optgroup', { labe
 select.replaceChildren(...groups);
 const saved = (k, d) => { try { return localStorage.getItem(`es.scn.${k}`) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(`es.scn.${k}`, v); } catch { /* private mode */ } };
-for (const [id, key, d, prop] of [['#scene', 'scene', SCENES[0].id, 'value'], ['#theme', 'theme', 'dark', 'value'], ['#foot-input', 'foot', 'Free lessons · link in bio', 'value'], ['#show-hook', 'hook', 'true', 'checked'], ['#auto-next', 'next', 'true', 'checked'], ['#auto-play', 'play', 'false', 'checked']]) {
+for (const [id, key, d, prop] of [['#scene', 'scene', SCENES[0].id, 'value'], ['#theme', 'theme', 'dark', 'value'], ['#foot-input', 'foot', 'Free lessons · link in bio', 'value'], ['#show-hook', 'hook', 'true', 'checked'], ['#auto-next', 'next', 'true', 'checked'], ['#auto-play', 'play', 'false', 'checked'], ['#zen-look', 'zlook', 'figure', 'value'], ['#zen-speed', 'zspeed', '1', 'value'], ['#bg-vol', 'bgvol', '0.3', 'value']]) {
   const el = $(id);
   const v = saved(key, d);
   if (prop === 'checked') el.checked = v === 'true';
@@ -396,6 +409,8 @@ const current = () => SCENES.find((s) => s.id === select.value) || SCENES[0];
 function applyText() {
   const sc = current();
   document.body.dataset.theme = $('#theme').value;
+  document.body.classList.toggle('zen-shadow', $('#zen-look').value === 'shadow');
+  bg.volume = Number($('#bg-vol').value);
   const showHook = $('#show-hook').checked;
   $('#hook').textContent = showHook ? sc.hook : '';
   $('#hook').hidden = !showHook;
@@ -412,6 +427,40 @@ function showCover() {
     h('p', {}, document.body.classList.contains('panel-off') ? 'Tap here to start.' : 'Tap Go to play this scene.')));
 }
 
+// ---------- Background music: your own pads, chosen from your computer, looped under the scene ----------
+
+const bg = new Audio();
+bg.loop = true;
+let bgFade = null;
+$('#bg-file').addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (bg.src) URL.revokeObjectURL(bg.src);
+  bg.removeAttribute('src');
+  if (f) bg.src = URL.createObjectURL(f);
+  $('#bg-name').textContent = f ? `${f.name}: plays under every scene.` : '';
+});
+$('#bg-off').addEventListener('click', () => { $('#bg-file').value = ''; $('#bg-file').dispatchEvent(new Event('change')); });
+function bgStart() {
+  if (!bg.src) return;
+  clearInterval(bgFade);
+  bg.volume = Number($('#bg-vol').value);
+  bg.currentTime = 0;
+  bg.play().catch(() => {});
+}
+/** Fade the music out over `secs` seconds. */
+function bgStop(secs = 2.5) {
+  if (!bg.src || bg.paused) return;
+  clearInterval(bgFade);
+  const v0 = bg.volume;
+  const steps = 25;
+  let i = 0;
+  bgFade = setInterval(() => {
+    i++;
+    bg.volume = Math.max(0, v0 * (1 - i / steps));
+    if (i >= steps) { clearInterval(bgFade); bg.pause(); }
+  }, (secs * 1000) / steps);
+}
+
 // ---------- Running ----------
 
 let running = false;
@@ -420,6 +469,7 @@ async function run() {
   if (running) return;
   running = true;
   await player.ensure();
+  bgStart();
   document.body.classList.add('rolling');
   const sc = current();
   const S = new Stage();
@@ -432,6 +482,7 @@ async function run() {
   const [big, small] = ENDS[sc.end || 'learn'];
   $('#card').replaceChildren(h('div', { class: 'rec-end' },
     h('p', { class: 'rec-end-big' }, big), h('p', {}, small), h('p', { class: 'rec-url' }, 'everythingsoundacademy.com')));
+  bgStop(3);
   await sleep(3.5);
   document.body.classList.remove('rolling');
   running = false;

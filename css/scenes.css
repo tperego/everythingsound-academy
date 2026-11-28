@@ -72,3 +72,23 @@
 .sc-you { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 12px 16px; border-radius: 16px; border: 3px dashed var(--rec-accent); }
 .sc-you p { margin: 0; font-size: clamp(1.2rem, 5.4vw, 1.5rem); font-weight: 800; }
 .sc-you + .rec-timer { margin: 12px auto 0; }
+
+/* The Master on his own (nothing else on screen): big, his words under him. */
+.sc-fit:has(.sc-vis:empty):has(.sc-ask:empty) .sc-zen:not(.watching) { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 14px; }
+.sc-fit:has(.sc-vis:empty):has(.sc-ask:empty) .sc-zen:not(.watching) .zen-master svg { width: min(230px, 56vw); height: auto; }
+.sc-fit:has(.sc-vis:empty):has(.sc-ask:empty) .sc-zen:not(.watching) .sc-zen-col { justify-items: center; }
+.sc-fit:has(.sc-vis:empty):has(.sc-ask:empty) .sc-zen:not(.watching) .sc-zen-words { font-size: clamp(1.3rem, 6vw, 1.7rem); }
+/* Watching you answer: small, silent. */
+.sc-zen.watching { grid-template-columns: 56px 1fr; }
+.sc-zen.watching .zen-master svg { width: 56px; height: 56px; }
+.sc-zen.watching .sc-zen-words { display: none; }
+.sc-zen.watching .sc-who::after { content: ' · watching'; text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* Silhouette: the Master as a dark shape with a glow; his eyes light up when he speaks. */
+.zen-shadow .sc-zen .zm-aura { fill: color-mix(in srgb, var(--accent) 30%, transparent); filter: blur(6px); }
+.zen-shadow .sc-zen .zm-robe, .zen-shadow .sc-zen .zm-hands, .zen-shadow .sc-zen .zm-head, .zen-shadow .sc-zen .zm-ear, .zen-shadow .sc-zen .zm-beard { fill: #0b0a08; stroke: none; }
+.zen-shadow .sc-zen .zm-robe-fold, .zen-shadow .sc-zen .zm-brow, .zen-shadow .sc-zen .zm-brow-long, .zen-shadow .sc-zen .zm-moustache { stroke: #0b0a08; }
+.zen-shadow .sc-zen .zm-mouth { fill: #0b0a08; }
+.zen-shadow .sc-zen .zm-eye { stroke: color-mix(in srgb, var(--accent) 75%, #fff); opacity: 0.15; transition: opacity 0.4s; }
+.zen-shadow .sc-zen .zen-master.speaking .zm-eye { opacity: 1; }
+.rec-body[data-theme="light"].zen-shadow .sc-zen .zm-aura { fill: color-mix(in srgb, var(--accent) 45%, transparent); }

@@ -1,16 +1,16 @@
-import { keyText } from './theory.js?v=202611282307';
+import { keyText } from './theory.js?v=202611282328';
 // Teacher marking page: open submissions, listen, see checks and DAW analysis, score, send feedback link.
 
-import { runChecks } from './checks.js?v=202611282307';
-import { KIND_LABELS, findExercise } from './lessons.js?v=202611282307';
-import { analyseMidi, readMidi } from './midi.js?v=202611282307';
-import { renderChecks, renderMidiAnalysis } from './panels.js?v=202611282307';
-import { makeFeedback, parseAnswers, parseSubmission } from './submission.js?v=202611282307';
-import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, store, toast, unpack } from './util.js?v=202611282307';
-import { normalizeProject } from './project.js?v=202611282307';
-import { downloadAttachment, inbox, myProfile, renderAccountWidget, saveFeedback } from './auth.js?v=202611282307';
-import { Workspace } from './workspace.js?v=202611282307';
-import { Player } from './audio.js?v=202611282307';
+import { runChecks } from './checks.js?v=202611282328';
+import { KIND_LABELS, findExercise } from './lessons.js?v=202611282328';
+import { analyseMidi, readMidi } from './midi.js?v=202611282328';
+import { renderChecks, renderMidiAnalysis } from './panels.js?v=202611282328';
+import { makeFeedback, parseAnswers, parseSubmission } from './submission.js?v=202611282328';
+import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, store, toast, unpack } from './util.js?v=202611282328';
+import { normalizeProject } from './project.js?v=202611282328';
+import { downloadAttachment, inbox, myProfile, renderAccountWidget, saveFeedback } from './auth.js?v=202611282328';
+import { Workspace } from './workspace.js?v=202611282328';
+import { Player } from './audio.js?v=202611282328';
 
 const $ = (sel) => document.querySelector(sel);
 const subs = new Map(); // id -> submission

@@ -15,12 +15,12 @@ const LIST = [
     lines: ['zen-duet-play', 'zen-duet-four', 'zen-duet-again'],
     async run(S) {
       await S.zen('zen-duet-play');
-      S.hideZen();
+      S.zenWatch();
       S.kb('F2', 'C5');
       S.cap('My best four chords');
       for (let i = 0; i < 2; i++) await S.prog([['C · I', C], ['G · V', G], ['Am · vi', AM], ['F · IV', F]], { gap: 1.2 });
       S.reset();
-      await S.zen('zen-duet-four');
+      await S.zen('zen-duet-four', { beat: 1.2 });
       await S.you('React', 3);
       await S.zen('zen-duet-again');
     },
@@ -31,7 +31,7 @@ const LIST = [
     lines: ['zen-duet-listen', 'zen-duet-tritone'],
     async run(S) {
       await S.zen('zen-duet-listen');
-      S.hideZen();
+      S.zenWatch();
       S.kb('B3', 'D5');
       await S.notes(['C4', 'F#4'], { gap: 0.9, keep: true });
       await S.chord(['C4', 'F#4'], { len: 1.4 });
@@ -53,7 +53,7 @@ const LIST = [
       ];
       for (const [excuse, reply] of rounds) {
         await S.you(excuse, 3);
-        await S.zen(reply, { after: 0.8 });
+        await S.zen(reply, { after: 0.8, beat: 0.9 });
       }
     },
   },
@@ -68,7 +68,7 @@ const LIST = [
       await S.scale(['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'Bb4', 'C5'], { gap: 0.5, steps: ['T', 'T', 'S', 'T', 'T', 'S', 'T'] });
       S.mark('Bb4', 'lh');
       S.tag('B♭? The 7th note should be B.');
-      await S.zen('zen-wrong-06');
+      await S.zen('zen-wrong-06', { beat: 1.2 });
       S.reset();
       await S.zen('zen-duet-again');
       S.kb('C4', 'C5');
@@ -84,7 +84,7 @@ const LIST = [
     lines: ['zen-gate-1', 'zen-wrong-05', 'zen-duet-gate'],
     async run(S) {
       await S.zen('zen-gate-1');
-      S.hideZen();
+      S.zenWatch();
       S.kb('G3', 'G4');
       S.cap('Question 1 of 5');
       await S.notes(['C4', 'E4'], { gap: 0.8, keep: true });
@@ -97,7 +97,7 @@ const LIST = [
       await S.chord(['A3', 'C4'], { len: 1.2 });
       await S.ask({ choices: ['Major 3rd', 'Minor 3rd'], answer: 'Minor 3rd', reveal: 'A to C: 3 semitones.', think: 3 });
       S.reset();
-      await S.zen('zen-wrong-05');
+      await S.zen('zen-wrong-05', { beat: 1.2 });
       await S.zen('zen-duet-gate');
     },
   },
@@ -108,7 +108,7 @@ const LIST = [
     async run(S) {
       await S.zen('zen-duet-ten', { after: 0.8 });
       await S.you('“That’s… actually the whole course.”', 3);
-      await S.zen('zen-duet-fewer');
+      await S.zen('zen-duet-fewer', { beat: 1 });
     },
   },
   {
@@ -138,7 +138,7 @@ const GOT_IT = [
     },
   },
   {
-    hook: 'Major or minor? Did you get it?', line: 'zen-duet-gotit-2',
+    hook: 'Major or minor? Did you get it?', line: 'zen-duet-gotit-2', beat: 1.2,
     async q(S) {
       S.kb('G3', 'F5');
       await S.chord(['A3', 'C4', 'E4'], { len: 1.6 });
@@ -146,7 +146,7 @@ const GOT_IT = [
     },
   },
   {
-    hook: 'How many semitones in a tone? Did you get it?', line: 'zen-duet-gotit-3',
+    hook: 'How many semitones in a tone? Did you get it?', line: 'zen-duet-gotit-3', beat: 1.2,
     async q(S) {
       S.kb('B3', 'F4');
       await S.notes(['C4', 'C#4', 'D4'], { gap: 0.7, keep: true });
@@ -169,7 +169,7 @@ const GOT_IT = [
     await g.q(S);
     S.reset();
     await S.you('“Did you get it?”', 2);
-    await S.zen(g.line);
+    await S.zen(g.line, { beat: g.beat || 0 });
   },
 }));
 
@@ -177,7 +177,8 @@ const GOT_IT = [
 
 const CHALLENGES = [
   {
-    name: 'name this chord', answer: 'Diminished', wrong: 'Minor',
+    name: 'name this chord', answer: 'Diminished', wrong: 'B flat sharp… minor-ish',
+    intro: 'zen-duet-challenge', lose: ['zen-duet-notanswer', 'zen-duet-lose'],
     async q(S) {
       S.kb('A3', 'G4');
       await S.chord(['B3', 'D4', 'F4'], { len: 1.6 });
@@ -185,7 +186,8 @@ const CHALLENGES = [
     },
   },
   {
-    name: 'how many sharps in E major?', answer: '4', wrong: '3',
+    name: 'how many sharps in E major?', answer: '4', wrong: 'Nine',
+    intro: 'zen-duet-challenge-2', lose: ['zen-duet-pretend'],
     async q(S) {
       S.cap('How many sharps in E major?');
       await S.ask({ choices: ['2', '3', '4', '5'], answer: '4', reveal: 'F♯ C♯ G♯ D♯', think: 4,
@@ -193,7 +195,8 @@ const CHALLENGES = [
     },
   },
   {
-    name: 'what comes next?', answer: 'C', wrong: 'A',
+    name: 'what comes next?', answer: 'C', wrong: 'Q',
+    intro: 'zen-duet-challenge-3', lose: ['zen-duet-q'],
     async q(S) {
       S.kb('C4', 'C5');
       S.cap('What comes next?');
@@ -205,22 +208,149 @@ const CHALLENGES = [
 const CHALLENGE_SCENES = CHALLENGES.flatMap((c, i) => [true, false].map((win) => ({
   n: 12 + i * 2 + (win ? 0 : 1),
   hook: `The Zen Master challenged me: ${c.name}`,
-  lines: ['zen-duet-challenge', win ? (i % 2 ? 'zen-duet-win-2' : 'zen-duet-win-1') : 'zen-duet-lose'],
+  lines: [c.intro, ...(win ? [i % 2 ? 'zen-duet-win-2' : 'zen-duet-win-1'] : c.lose)],
   label: win ? 'you win' : 'you lose',
   film: win
     ? `Answer “${c.answer}” in the countdown, then try not to look pleased`
-    : `Answer “${c.wrong}” in the countdown, with total confidence`,
+    : `Answer “${c.wrong}” in the countdown, with total confidence (the more impossible, the better)`,
   async run(S) {
-    await S.zen('zen-duet-challenge');
+    await S.zen(c.intro);
     await S.you('Ready.', 2);
-    S.hideZen();
+    S.zenWatch();
     await c.q(S);
     S.reset();
-    await S.zen(win ? (i % 2 ? 'zen-duet-win-2' : 'zen-duet-win-1') : 'zen-duet-lose');
+    if (win) { await S.zen(i % 2 ? 'zen-duet-win-2' : 'zen-duet-win-1'); return; }
+    await S.you(`“${c.wrong}.”`, 2);
+    for (let k = 0; k < c.lose.length; k++) await S.zen(c.lose[k], { beat: k ? 1 : 1.5 });
   },
 })));
 
-LIST.push(...GOT_IT, ...CHALLENGE_SCENES);
+// ---------- Quick-fire: three questions in a row, he reacts to each and gives his verdict ----------
+
+const QF = [
+  { notes: ['C4', 'E4'], choices: ['Major 3rd', 'Minor 3rd'], answer: 'Major 3rd', reveal: 'C to E: 4 semitones.', kb: ['B3', 'F4'] },
+  { chord: ['D4', 'F4', 'A4'], choices: ['Major', 'Minor'], answer: 'Minor', reveal: 'D F A: D minor.', kb: ['C4', 'B4'] },
+  { notes: ['F4', 'B4'], choices: ['Perfect 4th', 'Tritone'], answer: 'Tritone', reveal: 'F to B: three whole tones.', kb: ['E4', 'C5'] },
+];
+const QUICK = [true, false].map((perfect) => ({
+  n: perfect ? 18 : 19,
+  hook: 'Quick-fire with the Zen Master: three questions, no mercy.',
+  label: perfect ? 'you get 3 out of 3' : 'you get 2 out of 3',
+  lines: ['zen-duet-listen', 'zen-duet-hm', 'zen-wrong-01', perfect ? 'zen-duet-three' : 'zen-duet-two'],
+  film: perfect
+    ? 'Answer each one out loud in the countdown, all right'
+    : 'Answer the first two right; on the last one say “Perfect 4th!”',
+  async run(S) {
+    await S.zen('zen-duet-listen');
+    for (let i = 0; i < QF.length; i++) {
+      const q = QF[i];
+      S.zenWatch();
+      S.cap(`Question ${i + 1} of 3`);
+      S.kb(...q.kb);
+      if (q.chord) await S.chord(q.chord, { len: 1.5 });
+      else { await S.notes(q.notes, { gap: 0.75, keep: true }); await S.chord(q.notes, { len: 1.2 }); }
+      await S.ask({ choices: q.choices, answer: q.answer, reveal: q.reveal, think: 3 });
+      S.reset();
+      const missed = !perfect && i === 2;
+      await S.zen(missed ? 'zen-wrong-01' : 'zen-duet-hm', { beat: missed ? 1 : 0, after: 0.3 });
+    }
+    await S.zen(perfect ? 'zen-duet-three' : 'zen-duet-two', { beat: perfect ? 0.8 : 1.4 });
+  },
+}));
+
+// ---------- The other way round: you challenge him ----------
+
+const REVERSE = [
+  {
+    n: 20, hook: 'I tried to challenge the Zen Master. Bad idea.',
+    lines: ['zen-duet-easy', 'zen-duet-piano'],
+    film: 'Ask both questions when “🎤 You” shows, a bit smug; play C♯ on your keyboard after the second if you like',
+    async run(S) {
+      await S.you('“What’s the relative minor of C major?”', 3);
+      await S.zen('zen-duet-easy', { beat: 0.4, after: 0.8 });
+      await S.you('“Fine. What’s the 5th of F♯ major?”', 3);
+      S.kb('F#4', 'D5');
+      await S.notes(['F#4', 'G#4', 'A#4', 'B4', 'C#5'], { gap: 0.35, keep: true });
+      S.reset();
+      await S.zen('zen-duet-piano', { beat: 1.2 });
+    },
+  },
+  {
+    n: 21, hook: 'I tried to trick the Zen Master with a listening test.',
+    lines: ['zen-duet-same', 'zen-duet-adorable'],
+    film: 'Ask “Which one is higher?” with a straight face',
+    async run(S) {
+      await S.you('“Which one is higher?”', 2);
+      S.kb('C4', 'C5');
+      S.cap('Note 1 … note 2');
+      await S.notes(['G4', null, 'G4'], { gap: 0.9, labels: false });
+      S.reset();
+      await S.zen('zen-duet-same', { beat: 1.4, after: 0.6 });
+      await S.zen('zen-duet-adorable', { beat: 1 });
+    },
+  },
+];
+
+// ---------- Koans: confusing, a little sweet, and completely right ----------
+
+const KOANS = [
+  {
+    n: 22, hook: 'I asked the Zen Master one question. Now I’m more confused.',
+    lines: ['zen-duet-esharp', 'zen-duet-real'],
+    film: 'Ask, then look lost; ask the follow-up slowly',
+    async run(S) {
+      await S.you('“Is E♯ a real note?”', 2);
+      S.kb('C4', 'C5');
+      S.mark('F4', 'rh', 'E♯ = F');
+      await S.notes(['F4'], { gap: 1, keep: true, labels: 'E♯ = F' });
+      await S.zen('zen-duet-esharp', { beat: 0.6, after: 0.6 });
+      S.reset();
+      await S.you('“So… it IS real?”', 2);
+      await S.zen('zen-duet-real', { beat: 1.4 });
+    },
+  },
+  {
+    n: 23, hook: 'Is an octave the same note? The Zen Master explains.',
+    lines: ['zen-duet-octave', 'zen-duet-yes'],
+    film: 'Ask, nod along, then ask “Yes or no?” looking desperate',
+    async run(S) {
+      await S.you('“C and the next C up: same note?”', 2);
+      S.kb('B3', 'D5');
+      await S.notes(['C4', 'C5'], { gap: 0.9, keep: true });
+      await S.chord(['C4', 'C5'], { len: 1.3 });
+      S.reset();
+      await S.zen('zen-duet-octave', { beat: 0.8, after: 0.6 });
+      await S.you('“…Yes or no?”', 2);
+      await S.zen('zen-duet-yes', { beat: 1.6 });
+    },
+  },
+  {
+    n: 24, hook: 'The Zen Master reviewed my playing.',
+    lines: ['zen-duet-rest'],
+    film: 'Look proud of your playing; then, slowly, less proud',
+    async run(S) {
+      S.cap('My best playing');
+      S.kb('C4', 'C5');
+      await S.notes(['C4', 'E4', 'G4', 'F#4', 'G4', null, 'E4', 'D#4', 'C4'], { gap: 0.4, labels: false });
+      S.reset();
+      await S.zen('zen-duet-rest', { beat: 1.6 });
+    },
+  },
+  {
+    n: 25, hook: 'B♯ doesn’t exist. Right?',
+    lines: ['zen-duet-bsharp'],
+    film: 'Say “B sharp doesn’t exist, right?” with total confidence',
+    async run(S) {
+      await S.you('“B♯ doesn’t exist, right?”', 2);
+      S.kb('A3', 'D4');
+      await S.notes(['C4'], { gap: 1, keep: true, labels: 'B♯ = C' });
+      S.reset();
+      await S.zen('zen-duet-bsharp', { beat: 1.2 });
+    },
+  },
+];
+
+LIST.push(...GOT_IT, ...CHALLENGE_SCENES, ...QUICK, ...REVERSE, ...KOANS);
 
 export const SCENES = LIST.map((s) => Object.assign({ end: 'zen' }, s, {
   group: 'Zen Master duets', slot: 'Special', id: `zen-${s.n}`,

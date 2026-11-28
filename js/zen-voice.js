@@ -2,8 +2,8 @@
 // Recorded lines are audio/zen/<id>.mp3 (made by tools/zen-voices.py); manifest.json lists those that exist.
 // A line without a recording is spoken by the browser's own voice.
 
-import { LINES } from './zen-lines.js?v=202611282307';
-import { store } from './util.js?v=202611282307';
+import { LINES } from './zen-lines.js?v=202611282328';
+import { store } from './util.js?v=202611282328';
 
 export const WORDS = new Map(LINES);
 
@@ -75,11 +75,11 @@ function lowVoice() {
   return vs.find((v) => /daniel|fred|alex|male|google uk english male|arthur|aaron|ralph/i.test(v.name)) || vs[0] || null;
 }
 
-function speakSynth(text, stop) {
+function speakSynth(text, stop, rate = 1) {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setTimeout(stop, 400 + text.length * 45); return; }
   const u = new SpeechSynthesisUtterance(text);
   u.pitch = 0.1;
-  u.rate = 0.72;
+  u.rate = 0.72 * rate;
   const v = lowVoice();
   if (v) u.voice = v;
   u.onend = stop;
@@ -94,19 +94,21 @@ export function hush() {
   window.speechSynthesis?.cancel();
 }
 
-/** Say line `id` aloud (recording, or the browser's voice); `stop` is called when he has finished. */
-export function speak(id, stop = () => {}) {
+/** Say line `id` aloud (recording, or the browser's voice); `stop` is called when he has finished.
+ *  rate: 1 is as recorded; 1.2 is 20% faster at the same pitch. */
+export function speak(id, stop = () => {}, { rate = 1 } = {}) {
   const text = WORDS.get(id) || id;
   hush();
   const c = engine();
-  const buf = buffers.get(id);
+  // Faster than recorded: the audio player keeps his pitch (the sound engine would raise it).
+  const buf = rate === 1 ? buffers.get(id) : null;
   const viaElement = () => {
-    if (!recorded.has(id)) { speakSynth(text, stop); return; }
+    if (!recorded.has(id)) { speakSynth(text, stop, rate); return; }
     const a = new Audio(loaded.get(id) || `audio/zen/${id}.mp3`);
-    a.preservesPitch = false; // so a slower rate also sounds lower
-    a.playbackRate = VOICE_RATE;
+    a.preservesPitch = rate !== 1; // at his own speed, a slower VOICE_RATE also sounds lower
+    a.playbackRate = rate !== 1 ? rate : VOICE_RATE;
     a.onended = stop;
-    a.onerror = () => speakSynth(text, stop);
+    a.onerror = () => speakSynth(text, stop, rate);
     playing = a;
     // A browser may refuse to play before the first tap; then the words stay on screen.
     a.play().catch(() => stop());
