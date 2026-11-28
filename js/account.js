@@ -1,11 +1,11 @@
 // Account page: sign in / create account, then "My profile": progress, submissions and the teacher's feedback.
 
-import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202611262313';
-import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611262313';
-import { COURSE, courseLessons } from './course.js?v=202611262313';
-import { findExercise } from './lessons.js?v=202611262313';
-import { PLAN_LABEL, feedbackText } from './plans.js?v=202611262313';
-import { h, store, toast } from './util.js?v=202611262313';
+import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202611281646';
+import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202611281646';
+import { COURSE, courseLessons } from './course.js?v=202611281646';
+import { findExercise } from './lessons.js?v=202611281646';
+import { PLAN_LABEL, feedbackText } from './plans.js?v=202611281646';
+import { h, store, toast } from './util.js?v=202611281646';
 
 const NEWS_TEXT = 'Email me about new lessons, courses and events from Everything Sound Academy (you can stop any time)';
 
@@ -207,6 +207,7 @@ async function renderProfile(p) {
     h('div', { class: 'row wrap' },
       p.role === 'teacher' ? h('a', { class: 'btn primary', href: 'mark.html' }, 'Open the submissions inbox') : '',
       p.role === 'teacher' ? h('a', { class: 'btn', href: 'students.html' }, 'Students’ progress and badges') : '',
+      p.role === 'teacher' ? h('a', { class: 'btn', href: 'membership.html#sessions' }, '📅 Sessions and membership') : '',
       p.role === 'teacher' ? h('a', { class: 'btn', href: 'students.html?mailing=1' }, '📧 Mailing list') : '',
       h('button', { type: 'button', class: 'btn ghost', onclick: async () => { await signOut(); toast('Signed out.'); render(); } }, 'Sign out')));
 

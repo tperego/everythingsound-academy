@@ -2,40 +2,41 @@
 // One wrong answer closes the gate: begin it again with new questions. Pass all four for 100 XP
 // and the Zen Theory Master badge. The questions come from the course's own quick-fire types (quiz.js).
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611262313';
-import { QuizView, stopNotes } from './quiz.js?v=202611262313';
-import { Player } from './audio.js?v=202611262313';
-import { h, store, toast } from './util.js?v=202611262313';
-import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611262313';
-import { summarise } from './game.js?v=202611262313';
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611281646';
+import { QuizView, stopNotes } from './quiz.js?v=202611281646';
+import { Player } from './audio.js?v=202611281646';
+import { h, store, toast } from './util.js?v=202611281646';
+import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611281646';
+import { summarise } from './game.js?v=202611281646';
+import { LINES } from './zen-lines.js?v=202611281646';
 
 const $ = (s) => document.querySelector(s);
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const SEVENTHS5 = ['major triad + major 7th', 'major triad + minor 7th', 'minor triad + minor 7th', 'diminished triad + minor 7th', 'diminished triad + diminished 7th'];
 
 const GATES = [
-  { name: 'Sound', line: 'First, the ear. Listen as if it were the last sound you will ever hear.', mix: [
+  { name: 'Sound', line: 'zen-gate-1', mix: [
     { type: 'hear-interval', options: { set: ALL } },
     { type: 'hear-interval', options: { set: ALL, together: true } },
     { type: 'chord-quality', options: { ear: true } },
     { type: 'chord-quality', options: { ear: true, kind: 'seventh', qualities: SEVENTHS5 } },
     { type: 'hear-cadence' },
   ] },
-  { name: 'Names', line: 'Second, the names. A note with the wrong name is a stranger in its own house.', mix: [
+  { name: 'Names', line: 'zen-gate-2', mix: [
     { type: 'scale-spelling' },
     { type: 'enharmonic', options: { tricky: true } },
     { type: 'name-interval', options: { set: ALL } },
     { type: 'build-chord', options: { kind: 'seventh', qualities: SEVENTHS5 } },
     { type: 'find-fundamental' },
   ] },
-  { name: 'Harmony', line: 'Third, harmony. Every chord has a home. Do you know yours?', mix: [
+  { name: 'Harmony', line: 'zen-gate-3', mix: [
     { type: 'diatonic-chord', options: { mode: 'minor' } },
     { type: 'build-diatonic' },
     { type: 'relative-key' },
     { type: 'common-chord' },
     { type: 'modulation-fifth' },
   ] },
-  { name: 'Gravity', line: 'Last, gravity. Everything falls. Learn where.', mix: [
+  { name: 'Gravity', line: 'zen-gate-4', mix: [
     { type: 'gravity-path' },
     { type: 'tendency-tone' },
     { type: 'chord-pull' },
@@ -44,33 +45,14 @@ const GATES = [
   ] },
 ];
 
-// Few words. Heavy ones.
-const WRONG = [
-  'No.',
-  'Hmm. No.',
-  'Still more to learn. Much more.',
-  'You heard with your eyes.',
-  'A minor third. A major mistake.',
-  'The leading note leads. You wandered off.',
-  'Silence would have been more correct.',
-  'The fifth is perfect. You are not. Yet.',
-  'Even the metronome is disappointed.',
-  'The tritone lives in you. Sit with it.',
-  'Your ears are open. Your mind is on holiday.',
-  'Empty your cup. Then come back.',
-  'Fall seven times. Spell it right the eighth.',
-  'That answer has no home. Go back to the tonic.',
-  'The river does not hurry. You should have.',
-  'Wrong. But wrong with conviction. That is something.',
-];
-const PASSED = [
-  'Good. Do not smile yet.',
-  'The gate opens. Breathe.',
-  'Acceptable. The next gate is heavier.',
-];
-const INTRO = 'Four gates. Five questions each. One mistake, and the gate closes.';
-const LOCKED = 'The cup is not yet full. Finish every lesson. Then come.';
-const WON = 'There is nothing left for me to teach you. Go. Teach someone else.';
+// Few words. Heavy ones. The words live in zen-lines.js; here they are referred to by their file name.
+const WORDS = new Map(LINES);
+const ids = (prefix) => LINES.map(([id]) => id).filter((id) => id.startsWith(prefix));
+const WRONG = ids('zen-wrong-');
+const PASSED = ids('zen-pass-');
+const INTRO = 'zen-intro';
+const LOCKED = 'zen-locked';
+const WON = 'zen-won';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -94,15 +76,40 @@ $('#zen-master').innerHTML = `<svg viewBox="0 0 160 160" role="img" aria-label="
 
 const voiceBox = $('#zen-voice');
 voiceBox.checked = store.get('es.zen.voice', true);
-voiceBox.addEventListener('change', () => { store.set('es.zen.voice', voiceBox.checked); if (!voiceBox.checked) speechSynthesis?.cancel(); });
+voiceBox.addEventListener('change', () => { store.set('es.zen.voice', voiceBox.checked); if (!voiceBox.checked) hush(); });
 
 function lowVoice() {
   const vs = (window.speechSynthesis?.getVoices() || []).filter((v) => /^en/i.test(v.lang));
   return vs.find((v) => /daniel|fred|alex|male|google uk english male|arthur|aaron|ralph/i.test(v.name)) || vs[0] || null;
 }
 
-/** The Master speaks: words in the bubble and, if allowed, a slow, low voice. */
-function say(text) {
+// Recorded lines (audio/zen/<id>.mp3, made by tools/zen-voices.py). manifest.json lists the ones that exist.
+const VOICE_RATE = 1; // below 1 plays the recordings slower and lower, e.g. 0.9
+let recorded = new Set();
+const voiceReady = fetch('audio/zen/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((list) => { recorded = new Set(list); }).catch(() => {});
+let playing = null;
+
+function speakSynth(text, stop) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setTimeout(stop, 400 + text.length * 45); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.pitch = 0.1;
+  u.rate = 0.72;
+  const v = lowVoice();
+  if (v) u.voice = v;
+  u.onend = stop;
+  u.onerror = stop;
+  speechSynthesis.speak(u);
+  setTimeout(stop, 600 + text.length * 90); // in case the browser never says it ended
+}
+
+function hush() {
+  if (playing) { playing.pause(); playing = null; }
+  window.speechSynthesis?.cancel();
+}
+
+/** The Master speaks line `id` (see zen-lines.js): words in the bubble and, if allowed, his voice. */
+function say(id) {
+  const text = WORDS.get(id) || id;
   const el = $('#zen-words');
   el.textContent = text;
   el.classList.remove('in');
@@ -111,20 +118,20 @@ function say(text) {
   const master = $('#zen-master');
   master.classList.add('speaking');
   const stop = () => master.classList.remove('speaking');
-  if (voiceBox.checked && window.speechSynthesis && window.SpeechSynthesisUtterance) {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.pitch = 0.1;
-    u.rate = 0.72;
-    const v = lowVoice();
-    if (v) u.voice = v;
-    u.onend = stop;
-    u.onerror = stop;
-    speechSynthesis.speak(u);
-    setTimeout(stop, 600 + text.length * 90); // in case the browser never says it ended
-  } else {
-    setTimeout(stop, 400 + text.length * 45);
+  hush();
+  if (!voiceBox.checked) { setTimeout(stop, 400 + text.length * 45); return; }
+  if (recorded.has(id)) {
+    const a = new Audio(`audio/zen/${id}.mp3`);
+    a.preservesPitch = false; // so a slower rate also sounds lower
+    a.playbackRate = VOICE_RATE;
+    a.onended = stop;
+    a.onerror = () => speakSynth(text, stop);
+    playing = a;
+    // A browser may refuse to play before the first tap; then the words stay on screen.
+    a.play().catch(() => stop());
+    return;
   }
+  speakSynth(text, stop);
 }
 
 // ---------- The gates ----------
@@ -228,6 +235,7 @@ async function mergeRemoteProgress() {
 (async () => {
   renderAccountWidget($('#account-widget'));
   const p = await myProfile().catch(() => null);
+  await voiceReady; // know which lines are recorded before the Master's first words
   teacher = p?.role === 'teacher';
   await mergeRemoteProgress();
   const ev = p && !teacher ? await myXpEvents().catch(() => null) : null;

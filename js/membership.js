@@ -3,9 +3,9 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, currentUser, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202611262313';
-import { LINKS, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202611262313';
-import { h, toast } from './util.js?v=202611262313';
+import { bookSession, cancelBooking, cancelSession, currentUser, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202611281646';
+import { LINKS, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202611281646';
+import { h, toast } from './util.js?v=202611281646';
 
 const $ = (s) => document.querySelector(s);
 const KIND = { group: 'Group session', private: 'Private session' };
@@ -232,6 +232,7 @@ async function render() {
   }
 
   if (user) await drawSessions();
+  if (location.hash === '#sessions' && !$('#sessions').hidden) $('#sessions').scrollIntoView({ block: 'start' });
 }
 
 render();
