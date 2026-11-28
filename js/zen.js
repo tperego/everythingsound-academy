@@ -2,13 +2,13 @@
 // One wrong answer closes the gate: begin it again with new questions. Pass all four for 100 XP
 // and the Zen Theory Master badge. The questions come from the course's own quick-fire types (quiz.js).
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611281646';
-import { QuizView, stopNotes } from './quiz.js?v=202611281646';
-import { Player } from './audio.js?v=202611281646';
-import { h, store, toast } from './util.js?v=202611281646';
-import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611281646';
-import { summarise } from './game.js?v=202611281646';
-import { LINES } from './zen-lines.js?v=202611281646';
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611281654';
+import { QuizView, stopNotes } from './quiz.js?v=202611281654';
+import { Player } from './audio.js?v=202611281654';
+import { h, store, toast } from './util.js?v=202611281654';
+import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611281654';
+import { summarise } from './game.js?v=202611281654';
+import { LINES } from './zen-lines.js?v=202611281654';
 
 const $ = (s) => document.querySelector(s);
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -86,7 +86,35 @@ function lowVoice() {
 // Recorded lines (audio/zen/<id>.mp3, made by tools/zen-voices.py). manifest.json lists the ones that exist.
 const VOICE_RATE = 1; // below 1 plays the recordings slower and lower, e.g. 0.9
 let recorded = new Set();
-const voiceReady = fetch('audio/zen/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((list) => { recorded = new Set(list); }).catch(() => {});
+const loaded = new Map(); // id -> object URL of a recording already downloaded, so it plays at once
+const downloading = new Map(); // id -> promise of its download
+const voiceReady = fetch('audio/zen/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((list) => {
+  recorded = new Set(list);
+  preload();
+}).catch(() => {});
+
+/** Download every recording in the background (1.6 MB), the first lines he says first. */
+async function preload() {
+  const first = ['zen-intro', 'zen-locked', 'zen-gate-1'];
+  const order = [...first.filter((id) => recorded.has(id)), ...[...recorded].filter((id) => !first.includes(id))];
+  for (const id of order) {
+    if (loaded.has(id)) continue;
+    const job = fetch(`audio/zen/${id}.mp3`).then((r) => (r.ok ? r.blob() : null))
+      .then((b) => { if (b) loaded.set(id, URL.createObjectURL(b)); })
+      .catch(() => { /* it will stream from the site when needed */ });
+    downloading.set(id, job);
+    await job;
+  }
+}
+
+/** Wait (up to `ms`) for a line's recording to finish downloading, so his first words start at once. */
+async function ready(id, ms = 1500) {
+  await voiceReady;
+  if (!recorded.has(id) || loaded.has(id)) return;
+  const until = Date.now() + ms;
+  while (!downloading.has(id) && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+  await Promise.race([downloading.get(id), new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);
+}
 let playing = null;
 
 function speakSynth(text, stop) {
@@ -121,7 +149,7 @@ function say(id) {
   hush();
   if (!voiceBox.checked) { setTimeout(stop, 400 + text.length * 45); return; }
   if (recorded.has(id)) {
-    const a = new Audio(`audio/zen/${id}.mp3`);
+    const a = new Audio(loaded.get(id) || `audio/zen/${id}.mp3`);
     a.preservesPitch = false; // so a slower rate also sounds lower
     a.playbackRate = VOICE_RATE;
     a.onended = stop;
@@ -243,6 +271,7 @@ async function mergeRemoteProgress() {
   const left = teacher ? [] : lessonsLeft();
   if (left.length) {
     drawGates();
+    await ready(LOCKED);
     say(LOCKED);
     actions(h('div', {},
       h('p', { class: 'muted' }, `${left.length} lesson${left.length === 1 ? '' : 's'} of ${courseLessons().length} still to finish:`),
@@ -250,6 +279,7 @@ async function mergeRemoteProgress() {
       h('a', { class: 'btn primary', href: 'index.html' }, `Back to ${COURSE.title}`)));
     return;
   }
+  await ready(INTRO);
   start();
   if (already) $('#zen-actions').append(h('span', { class: 'muted small' }, ' You are already a Zen Theory Master. The Master does not mind being beaten twice.'));
   if (teacher) $('#zen-actions').append(h('span', { class: 'muted small' }, ' As the teacher you can always enter; students need every lesson finished.'));

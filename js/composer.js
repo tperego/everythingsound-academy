@@ -1,8 +1,8 @@
 // The composer grid: a chord lane (half-bar slots) and a scale-degree melody grid (8th-note steps).
 
-import { SLOTS_PER_BAR, STEPS_PER_BAR, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202611281646';
-import { FUNCTION_NAMES, KEY_OPTIONS, SCALES, bassForChordTone, bassOptions, chordInfo, chordKey, chordVoicing, degreeLabel, keyText, midiForDegree, noteName, relFor } from './theory.js?v=202611281646';
-import { h, store } from './util.js?v=202611281646';
+import { SLOTS_PER_BAR, STEPS_PER_BAR, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202611281654';
+import { FUNCTION_NAMES, KEY_OPTIONS, SCALES, bassForChordTone, bassOptions, chordInfo, chordKey, chordVoicing, degreeLabel, keyText, midiForDegree, noteName, relFor } from './theory.js?v=202611281654';
+import { h, store } from './util.js?v=202611281654';
 
 const ROW_H = 22;
 // Letters offered on the Form lane (any of A–H can also be typed, ' adds a prime).
