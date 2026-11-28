@@ -4,8 +4,28 @@
     {
       "name": "academy",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "5174", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5174",
+        "--bind",
+        "127.0.0.1"
+      ],
       "port": 5174
+    },
+    {
+      "name": "landing",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5175",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/tperego/Documents/MusicTheoryCourse/EverythingSoundSite"
+      ],
+      "port": 5175
     }
   ]
 }

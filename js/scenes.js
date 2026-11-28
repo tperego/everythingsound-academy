@@ -1,16 +1,19 @@
 // Scenes (record2.html): scripted, vertical scenes for short videos, one per hook in the TikTok plan.
 // Separate from the course: nothing here signs in, saves progress or awards XP.
 
-import { Player } from './audio.js?v=202611282115';
-import { keyboardSvg } from './piano.js?v=202611282115';
-import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611282115';
-import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611282115';
-import { SCENES as SPECIALS } from './scene-specials.js?v=202611282115';
-import { SCENES as EXTRAS } from './scene-classics.js?v=202611282115';
-import { h } from './util.js?v=202611282115';
+import { Player } from './audio.js?v=202611282301';
+import { keyboardSvg } from './piano.js?v=202611282301';
+import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611282301';
+import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611282301';
+import { SCENES as SPECIALS } from './scene-specials.js?v=202611282301';
+import { SCENES as EXTRAS } from './scene-classics.js?v=202611282301';
+import { SCENES as ZEN } from './scene-zen.js?v=202611282301';
+import { LINES } from './zen-lines.js?v=202611282301';
+import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202611282301';
+import { h } from './util.js?v=202611282301';
 
 const $ = (s) => document.querySelector(s);
-const SCENES = [...WEEKS_1_3, ...WEEKS_4_10, ...SPECIALS, ...EXTRAS];
+const SCENES = [...WEEKS_1_3, ...WEEKS_4_10, ...SPECIALS, ...EXTRAS, ...ZEN];
 const player = new Player();
 // ?speed=10 runs scenes faster (for checking them); normal use is 1.
 const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1);
@@ -59,6 +62,7 @@ const fitWatcher = new MutationObserver(fitCard);
 class Stage {
   constructor() {
     this.slots = {
+      zen: h('div', { class: 'sc-zen', hidden: true }),
       cap: h('p', { class: 'rec-q', hidden: true }),
       vis: h('div', { class: 'sc-vis' }),
       tag: h('p', { class: 'sc-tag', hidden: true }),
@@ -312,7 +316,39 @@ class Stage {
     for (let s = secs; s > 0; s--) { t.textContent = s; t.classList.remove('tick'); void t.offsetWidth; t.classList.add('tick'); await sleep(1); }
     this.slots.ask.replaceChildren();
   }
-  /** Reset everything between parts of a scene. */
+  // --- the Zen Master (duets) ---
+  /** Show the Master and let him say line `id` (zen-lines.js) in his recorded voice; resolves when he has finished. */
+  async zen(id, { after = 0.5 } = {}) {
+    const box = this.slots.zen;
+    if (!box.firstChild) {
+      const fig = h('div', { class: 'zen-master', 'aria-hidden': 'true' });
+      fig.innerHTML = MASTER_SVG;
+      box.replaceChildren(fig, h('div', { class: 'sc-zen-col' }, h('span', { class: 'sc-who' }, 'Music Theory Zen Master'), h('blockquote', { class: 'sc-zen-words' })));
+    }
+    box.hidden = false;
+    box.classList.remove('you');
+    const fig = box.querySelector('.zen-master');
+    const words = box.querySelector('.sc-zen-words');
+    words.textContent = WORDS.get(id) || id;
+    words.classList.remove('in'); void words.offsetWidth; words.classList.add('in');
+    fig.classList.add('speaking');
+    await new Promise((done) => {
+      const end = () => { fig.classList.remove('speaking'); done(); };
+      speak(id, end);
+      setTimeout(end, Math.min(14000, 1500 + words.textContent.length * 120) / SPEED); // never hang a recording
+    });
+    await sleep(after);
+  }
+  /** Your turn: a gap for the presenter (filmed in the duet), with a prompt and a countdown. */
+  async you(prompt, secs = 3) {
+    const t = h('div', { class: 'rec-timer' });
+    this.slots.ask.replaceChildren(h('div', { class: 'sc-you' }, h('span', { class: 'sc-who' }, '🎤 You'), h('p', {}, prompt)), t);
+    for (let s = secs; s > 0; s--) { t.textContent = s; t.classList.remove('tick'); void t.offsetWidth; t.classList.add('tick'); await sleep(1); }
+    this.slots.ask.replaceChildren();
+  }
+  hideZen() { this.slots.zen.hidden = true; hush(); }
+
+  /** Reset everything between parts of a scene (the Master stays). */
   reset() { this.cap(''); this.tag(''); this.clearVis(); this.hideChips(); this.clearAsk(); }
 }
 
@@ -326,6 +362,7 @@ const ENDS = {
   challenge: ['Your turn', 'Duet me with your 4 bars.'],
   next: ['Next part tomorrow', 'Follow so you don’t miss it.'],
   series: ['Part 1 tomorrow', 'Music theory from zero. Follow so you don’t miss it.'],
+  zen: ['Duet the Master', 'Think you can do better? He is waiting.'],
 };
 
 // ---------- Settings ----------
@@ -342,7 +379,7 @@ const weekLabel = (w) => {
 const groupOf = (s) => s.group || weekLabel(s.week);
 const where = (s) => (s.group ? `${s.group} · ${s.n}` : `Day ${s.day} · ${short(s.day)} · ${s.slot}`);
 const groups = [...new Set(SCENES.map(groupOf))].map((g) => h('optgroup', { label: g },
-  SCENES.filter((s) => groupOf(s) === g).map((s) => h('option', { value: s.id }, s.group ? `${s.n} · ${s.hook}` : `Day ${s.day} · ${s.slot} · ${s.hook}`))));
+  SCENES.filter((s) => groupOf(s) === g).map((s) => h('option', { value: s.id }, s.group ? `${s.n} · ${s.hook}${s.label ? ` (${s.label})` : ''}` : `Day ${s.day} · ${s.slot} · ${s.hook}`))));
 select.replaceChildren(...groups);
 const saved = (k, d) => { try { return localStorage.getItem(`es.scn.${k}`) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(`es.scn.${k}`, v); } catch { /* private mode */ } };
@@ -408,6 +445,9 @@ async function run() {
   if (moved && $('#auto-play').checked && !stopAfter) setTimeout(run, 1500);
   stopAfter = false;
 }
+
+// The Master's duet lines (and the others his scenes use), downloaded in the background so he speaks at once.
+preload([...new Set([...LINES.map(([id]) => id).filter((id) => id.startsWith('zen-duet-')), ...ZEN.flatMap((z) => z.lines || [])])]);
 
 $('#go').addEventListener('click', run);
 $('#hide').addEventListener('click', () => { document.body.classList.add('panel-off'); applyText(); });

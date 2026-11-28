@@ -2,14 +2,14 @@
 // One wrong answer closes the gate: begin it again with new questions. Pass all four for 100 XP
 // and the Zen Theory Master badge. The questions come from the course's own quick-fire types (quiz.js).
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611282115';
-import { QuizView, stopNotes } from './quiz.js?v=202611282115';
-import { Player } from './audio.js?v=202611282115';
-import { h, store, toast } from './util.js?v=202611282115';
-import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611282115';
-import { summarise } from './game.js?v=202611282115';
-import { LINES } from './zen-lines.js?v=202611282115';
-import { MASTER_SVG, WORDS, hush, preload, ready, setVoiceOn, speak, voiceOn, voiceReady } from './zen-voice.js?v=202611282115';
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611282301';
+import { QuizView, stopNotes } from './quiz.js?v=202611282301';
+import { Player } from './audio.js?v=202611282301';
+import { h, store, toast } from './util.js?v=202611282301';
+import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611282301';
+import { summarise } from './game.js?v=202611282301';
+import { LINES } from './zen-lines.js?v=202611282301';
+import { MASTER_SVG, WORDS, hush, preload, ready, setVoiceOn, speak, voiceOn, voiceReady } from './zen-voice.js?v=202611282301';
 
 const $ = (s) => document.querySelector(s);
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -66,8 +66,8 @@ voiceBox.checked = voiceOn();
 voiceBox.addEventListener('change', () => setVoiceOn(voiceBox.checked));
 
 // Download his lines for this page in the background (about 1.6 MB), the first words first.
-// The lesson lines (zen-lesson-, zen-module-, zen-course) are said in the lessons, not here.
-const HERE = LINES.map(([id]) => id).filter((id) => !/^zen-(lesson|module|course)/.test(id));
+// The lesson lines (zen-lesson-, zen-module-, zen-course) are said in the lessons, and zen-duet- in the TikTok scenes.
+const HERE = LINES.map(([id]) => id).filter((id) => !/^zen-(lesson|module|course|duet)/.test(id));
 const FIRST = [INTRO, LOCKED, 'zen-gate-1'];
 preload([...FIRST, ...HERE.filter((id) => !FIRST.includes(id))]);
 
