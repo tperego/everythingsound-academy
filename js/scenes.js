@@ -1,16 +1,16 @@
 // Scenes (record2.html): scripted, vertical scenes for short videos, one per hook in the TikTok plan.
 // Separate from the course: nothing here signs in, saves progress or awards XP.
 
-import { Player } from './audio.js?v=202611291044';
-import { keyboardSvg } from './piano.js?v=202611291044';
-import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611291044';
-import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611291044';
-import { SCENES as SPECIALS } from './scene-specials.js?v=202611291044';
-import { SCENES as EXTRAS } from './scene-classics.js?v=202611291044';
-import { SCENES as ZEN } from './scene-zen.js?v=202611291044';
-import { LINES } from './zen-lines.js?v=202611291044';
-import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202611291044';
-import { h } from './util.js?v=202611291044';
+import { Player } from './audio.js?v=202611291125';
+import { keyboardSvg } from './piano.js?v=202611291125';
+import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611291125';
+import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611291125';
+import { SCENES as SPECIALS } from './scene-specials.js?v=202611291125';
+import { SCENES as EXTRAS } from './scene-classics.js?v=202611291125';
+import { SCENES as ZEN } from './scene-zen.js?v=202611291125';
+import { LINES } from './zen-lines.js?v=202611291125';
+import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202611291125';
+import { h } from './util.js?v=202611291125';
 
 const $ = (s) => document.querySelector(s);
 const SCENES = [...WEEKS_1_3, ...WEEKS_4_10, ...SPECIALS, ...EXTRAS, ...ZEN];
@@ -498,27 +498,20 @@ const sceneInfo = () => {
 };
 const sendState = () => cue(sceneInfo());
 
-async function run() {
+// When you start a scene yourself (Space, Go, the prompter): 3 seconds to get into position first.
+const COUNT_IN = 3;
+/** countIn: seconds of "3, 2, 1" before the scene (on this page and the prompter). Space during it cancels. */
+async function run({ countIn = 0 } = {}) {
   if (running) return;
   clearTimeout(nextTimer);
   running = true;
   paused = false;
   await player.ensure();
-  bgStart();
-  document.body.classList.add('rolling');
   const sc = current();
   live = { stopped: false, hooks: new Set() };
   const thisRun = live;
-  const S = new Stage();
   sendState();
-  cue({ type: 'scene', id: sc.id });
-  try {
-    await sleep(0.5);
-    await sc.run(S);
-  } catch (err) {
-    if (err !== STOPPED) console.error(err);
-  }
-  if (thisRun.stopped) {
+  const wasPaused = () => {
     // Paused: the same scene starts again from the top when you resume.
     live = null;
     document.body.classList.remove('rolling');
@@ -526,8 +519,27 @@ async function run() {
     paused = true;
     applyText();
     sendState();
-    return;
+  };
+  try {
+    for (let s = countIn; s > 0; s--) {
+      $('#card').replaceChildren(h('div', { class: 'rec-end' },
+        h('p', { class: 'muted' }, 'Get ready'), h('p', { class: 'rec-end-big' }, String(s))));
+      cue({ type: 'countin', id: sc.id, secs: s });
+      await sleep(SPEED); // one real second, whatever ?speed is
+    }
+  } catch { /* paused during the count */ }
+  if (thisRun.stopped) { wasPaused(); return; }
+  bgStart();
+  document.body.classList.add('rolling');
+  const S = new Stage();
+  cue({ type: 'scene', id: sc.id });
+  try {
+    await sleep(0.5);
+    await sc.run(S);
+  } catch (err) {
+    if (err !== STOPPED) console.error(err);
   }
+  if (thisRun.stopped) { wasPaused(); return; }
   live = null;
   cue({ type: 'end', id: sc.id });
   const [big, small] = ENDS[sc.end || 'learn'];
@@ -576,9 +588,9 @@ cueChannel?.addEventListener('message', ({ data }) => {
   if (data.cmd === 'hello') sendState();
   else if (data.cmd === 'play') {
     if (!navigator.userActivation?.hasBeenActive) { cue({ type: 'needs-click' }); return; }
-    run();
+    run({ countIn: COUNT_IN });
   } else if (data.cmd === 'pause') pauseNow();
-  else if (data.cmd === 'restart') { if (running) { pauseNow(); setTimeout(run, 400); } else run(); }
+  else if (data.cmd === 'restart') { if (running) { pauseNow(); setTimeout(() => run({ countIn: COUNT_IN }), 400); } else run({ countIn: COUNT_IN }); }
   else if (data.cmd === 'next') goTo(i + 1);
   else if (data.cmd === 'prev') goTo(i - 1);
   else if (data.cmd === 'goto') goTo(SCENES.findIndex((s) => s.id === data.id));
@@ -589,20 +601,20 @@ cueChannel?.addEventListener('message', ({ data }) => {
 // The Master's duet lines (and the others his scenes use), downloaded in the background so he speaks at once.
 preload([...new Set([...LINES.map(([id]) => id).filter((id) => id.startsWith('zen-duet-')), ...ZEN.flatMap((z) => z.lines || [])])]);
 
-$('#go').addEventListener('click', run);
+$('#go').addEventListener('click', () => run({ countIn: COUNT_IN }));
 $('#prompter').addEventListener('click', () => window.open('prompter.html', 'es-prompter', 'width=720,height=900'));
 // Space: pause now / play the scene again from the top.
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'Space' || e.target.closest('input, select, textarea, button')) return;
   e.preventDefault();
-  if (running) pauseNow(); else run();
+  if (running) pauseNow(); else run({ countIn: COUNT_IN });
 });
 $('#hide').addEventListener('click', () => { document.body.classList.add('panel-off'); applyText(); });
 // Settings hidden: tapping the frame starts the run; the ⚙ button brings the settings back.
 $('#stage').addEventListener('click', (e) => {
   if (e.target.closest('#gear')) return;
   if (running) { stopAfter = true; return; }
-  if (document.body.classList.contains('panel-off')) run();
+  if (document.body.classList.contains('panel-off')) run({ countIn: COUNT_IN });
 });
 $('#gear').addEventListener('click', () => { document.body.classList.remove('panel-off'); applyText(); });
 applyText();

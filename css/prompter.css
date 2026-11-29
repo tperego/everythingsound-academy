@@ -66,3 +66,4 @@ p { margin: 0; }
   .pr-controls { grid-template-columns: 1fr 1fr; }
   .pr-controls .pr-main { grid-column: 1 / -1; grid-row: 1; }
 }
+.pr-now.counting .pr-text { font-size: clamp(4rem, 18vw, 7rem); line-height: 1; color: var(--you); }

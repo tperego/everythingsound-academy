@@ -2,12 +2,12 @@
 // The scenes page sends what happens (BroadcastChannel 'es-scenes'); this page shows what to say, the right
 // answers, and what comes next, and sends back play / pause / next. Keep this window out of the screen recording.
 
-import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611291044';
-import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611291044';
-import { SCENES as SPECIALS } from './scene-specials.js?v=202611291044';
-import { SCENES as EXTRAS } from './scene-classics.js?v=202611291044';
-import { SCENES as ZEN } from './scene-zen.js?v=202611291044';
-import { LINES } from './zen-lines.js?v=202611291044';
+import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611291125';
+import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611291125';
+import { SCENES as SPECIALS } from './scene-specials.js?v=202611291125';
+import { SCENES as EXTRAS } from './scene-classics.js?v=202611291125';
+import { SCENES as ZEN } from './scene-zen.js?v=202611291125';
+import { LINES } from './zen-lines.js?v=202611291125';
 
 const $ = (s) => document.querySelector(s);
 const SCENES = [...WEEKS_1_3, ...WEEKS_4_10, ...SPECIALS, ...EXTRAS, ...ZEN];
@@ -145,10 +145,19 @@ channel.addEventListener('message', async ({ data }) => {
   } else if (data.type === 'needs-click') {
     $('#alert').textContent = 'Click Go once on the scenes page, so the browser lets it play sound. After that, use the buttons here.';
     $('#alert').hidden = false;
+  } else if (data.type === 'countin') {
+    const sc = SCENES.find((x) => x.id === data.id);
+    if (sc && sc !== scene) await showScene(sc);
+    clearInterval(countTimer);
+    $('#count').hidden = true;
+    $('#now').className = 'pr-now you counting';
+    $('#now-label').textContent = 'Get ready';
+    $('#now-text').textContent = String(data.secs);
+    $('#now-sub').textContent = sc?.hook || '';
   } else if (data.type === 'scene') {
     const sc = SCENES.find((s) => s.id === data.id);
     if (sc) await showScene(sc);
-    now('', 'Starting', sc?.hook || '', 'Get ready.');
+    now('', 'Rolling', sc?.hook || '', 'Go.');
   } else if (data.type === 'step') {
     // Find this step in the script (from where we are), so the list and "next for you" follow along.
     const i = steps.findIndex((x, k) => k > at && x.kind === data.kind && (data.kind === 'ask' ? x.answer === data.answer : x.text === data.text));

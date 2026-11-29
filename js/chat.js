@@ -4,10 +4,10 @@
 import {
   chatDelete, chatFetch, chatMarkRead, chatReads, chatRecent, chatSend, chatSubscribe, dmChannel,
   listStudents, myPlan, myProfile, renderAccountWidget, unreadByChannel,
-} from './auth.js?v=202611291044';
-import { COURSE } from './course.js?v=202611291044';
-import { hasMemberPerks } from './plans.js?v=202611291044';
-import { h, toast } from './util.js?v=202611291044';
+} from './auth.js?v=202611291125';
+import { COURSE } from './course.js?v=202611291125';
+import { hasMemberPerks } from './plans.js?v=202611291125';
+import { h, toast } from './util.js?v=202611291125';
 
 const root = document.getElementById('chat');
 const params = new URLSearchParams(location.search);
