@@ -2,8 +2,8 @@
 // Recorded lines are audio/zen/<id>.mp3 (made by tools/zen-voices.py); manifest.json lists those that exist.
 // A line without a recording is spoken by the browser's own voice.
 
-import { LINES } from './zen-lines.js?v=202611282328';
-import { store } from './util.js?v=202611282328';
+import { LINES } from './zen-lines.js?v=202611291044';
+import { store } from './util.js?v=202611291044';
 
 export const WORDS = new Map(LINES);
 

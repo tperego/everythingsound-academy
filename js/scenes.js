@@ -1,23 +1,35 @@
 // Scenes (record2.html): scripted, vertical scenes for short videos, one per hook in the TikTok plan.
 // Separate from the course: nothing here signs in, saves progress or awards XP.
 
-import { Player } from './audio.js?v=202611282328';
-import { keyboardSvg } from './piano.js?v=202611282328';
-import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611282328';
-import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611282328';
-import { SCENES as SPECIALS } from './scene-specials.js?v=202611282328';
-import { SCENES as EXTRAS } from './scene-classics.js?v=202611282328';
-import { SCENES as ZEN } from './scene-zen.js?v=202611282328';
-import { LINES } from './zen-lines.js?v=202611282328';
-import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202611282328';
-import { h } from './util.js?v=202611282328';
+import { Player } from './audio.js?v=202611291044';
+import { keyboardSvg } from './piano.js?v=202611291044';
+import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202611291044';
+import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202611291044';
+import { SCENES as SPECIALS } from './scene-specials.js?v=202611291044';
+import { SCENES as EXTRAS } from './scene-classics.js?v=202611291044';
+import { SCENES as ZEN } from './scene-zen.js?v=202611291044';
+import { LINES } from './zen-lines.js?v=202611291044';
+import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202611291044';
+import { h } from './util.js?v=202611291044';
 
 const $ = (s) => document.querySelector(s);
 const SCENES = [...WEEKS_1_3, ...WEEKS_4_10, ...SPECIALS, ...EXTRAS, ...ZEN];
 const player = new Player();
 // ?speed=10 runs scenes faster (for checking them); normal use is 1.
 const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1);
-const sleep = (s) => new Promise((r) => setTimeout(r, (s * 1000) / SPEED));
+// The scene playing now. Pausing stops it at once: every wait it is in throws STOPPED, and it starts again from the top.
+const STOPPED = new Error('stopped');
+let live = null; // { stopped, hooks: Set of functions that end its waits }
+const sleep = (s) => new Promise((resolve, reject) => {
+  const run = live;
+  if (run?.stopped) { reject(STOPPED); return; }
+  const kill = () => { clearTimeout(t); reject(STOPPED); };
+  const t = setTimeout(() => { run?.hooks.delete(kill); resolve(); }, (s * 1000) / SPEED);
+  run?.hooks.add(kill);
+});
+// Cues for the prompter window (prompter.html): what is on screen, what the Master says, and when it is your turn.
+const cueChannel = 'BroadcastChannel' in window ? new BroadcastChannel('es-scenes') : null;
+const cue = (msg) => cueChannel?.postMessage(msg);
 const SVG = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}, text = null) => {
   const el = document.createElementNS(SVG, tag);
@@ -80,6 +92,7 @@ class Stage {
     fitWatcher.observe(fit, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     this.kbBox = null;
     this.marks = new Map();
+    this.run = live;
   }
 
   wait(s) { return sleep(s); }
@@ -90,13 +103,15 @@ class Stage {
     const hook = $('#hook');
     if (text && !hook.hidden && hook.textContent.trim() === text.trim()) text = '';
     this.slots.cap.textContent = text || ''; this.slots.cap.hidden = !text;
+    if (text) cue({ type: 'step', kind: 'cap', text });
   }
-  tag(text) { this.slots.tag.textContent = text || ''; this.slots.tag.hidden = !text; }
+  tag(text) { this.slots.tag.textContent = text || ''; this.slots.tag.hidden = !text; if (text) cue({ type: 'step', kind: 'tag', text }); }
   clearVis() { this.slots.vis.replaceChildren(); this.kbBox = null; this.marks = new Map(); this.roll = null; this.mapEl = null; this.beatsEl = null; }
   /** A placeholder for a clip the presenter films (replace it in CapCut). */
   async clip(what, secs = 3.5) {
     this.clearVis();
     this.slots.vis.append(h('div', { class: 'sc-clip' }, h('strong', {}, what), h('span', {}, 'Replace this part with your own clip in CapCut')));
+    cue({ type: 'step', kind: 'clip', text: what, secs });
     await sleep(secs);
     this.clearVis();
   }
@@ -129,6 +144,7 @@ class Stage {
   // --- sound ---
   async ensure() { await player.ensure(); }
   sound(notes, len = 0.5, { synth = 'auto', vel = 0.75 } = {}) {
+    if (this.run?.stopped) return; // paused: chords already queued stay silent
     const list = [].concat(notes).map(n);
     const at = Tone.now() + 0.02;
     if (synth === 'bass') player.synths.bass.triggerAttackRelease(freq(list[0]), len, at, vel);
@@ -298,6 +314,7 @@ class Stage {
     const timer = h('div', { class: 'rec-timer' });
     const rev = h('p', { class: 'rec-reveal', hidden: true });
     this.slots.ask.replaceChildren(h('div', { class: `rec-choices${choices.length > 2 ? ' grid' : ''}` }, els), timer, rev);
+    cue({ type: 'step', kind: 'ask', choices, answer, reveal, secs: think });
     for (let s = think; s > 0; s--) {
       timer.textContent = s;
       timer.classList.remove('tick'); void timer.offsetWidth; timer.classList.add('tick');
@@ -338,8 +355,14 @@ class Stage {
     words.textContent = WORDS.get(id) || id;
     words.classList.remove('in'); void words.offsetWidth; words.classList.add('in');
     fig.classList.add('speaking');
-    await new Promise((done) => {
-      const end = () => { fig.classList.remove('speaking'); done(); };
+    cue({ type: 'step', kind: 'zen', text: WORDS.get(id) || id });
+    await new Promise((done, fail) => {
+      const run = this.run;
+      let over = false;
+      const kill = () => { if (over) return; over = true; fig.classList.remove('speaking'); hush(); fail(STOPPED); };
+      const end = () => { if (over) return; over = true; run?.hooks.delete(kill); fig.classList.remove('speaking'); done(); };
+      if (run?.stopped) { kill(); return; }
+      run?.hooks.add(kill);
       speak(id, end, { rate: Number($('#zen-speed').value) || 1 });
       setTimeout(end, 20000 / SPEED); // only if the voice never says it has ended
     });
@@ -349,6 +372,7 @@ class Stage {
   async you(prompt, secs = 3) {
     const t = h('div', { class: 'rec-timer' });
     this.slots.ask.replaceChildren(h('div', { class: 'sc-you' }, h('span', { class: 'sc-who' }, '🎤 You'), h('p', {}, prompt)), t);
+    cue({ type: 'step', kind: 'you', text: prompt, secs });
     for (let s = secs; s > 0; s--) { t.textContent = s; t.classList.remove('tick'); void t.offsetWidth; t.classList.add('tick'); await sleep(1); }
     this.slots.ask.replaceChildren();
   }
@@ -465,20 +489,47 @@ function bgStop(secs = 2.5) {
 
 let running = false;
 let stopAfter = false; // a tap during auto-play stops it after the current scene
+let holdEach = false; // the prompter's "wait for me after each scene"
+let nextTimer = null;
+let paused = false;
+const sceneInfo = () => {
+  const sc = current();
+  return { type: 'state', id: sc.id, index: SCENES.indexOf(sc), total: SCENES.length, running, paused, autoPlay: $('#auto-play').checked, holdEach };
+};
+const sendState = () => cue(sceneInfo());
+
 async function run() {
   if (running) return;
+  clearTimeout(nextTimer);
   running = true;
+  paused = false;
   await player.ensure();
   bgStart();
   document.body.classList.add('rolling');
   const sc = current();
+  live = { stopped: false, hooks: new Set() };
+  const thisRun = live;
   const S = new Stage();
+  sendState();
+  cue({ type: 'scene', id: sc.id });
   try {
     await sleep(0.5);
     await sc.run(S);
   } catch (err) {
-    console.error(err);
+    if (err !== STOPPED) console.error(err);
   }
+  if (thisRun.stopped) {
+    // Paused: the same scene starts again from the top when you resume.
+    live = null;
+    document.body.classList.remove('rolling');
+    running = false;
+    paused = true;
+    applyText();
+    sendState();
+    return;
+  }
+  live = null;
+  cue({ type: 'end', id: sc.id });
   const [big, small] = ENDS[sc.end || 'learn'];
   $('#card').replaceChildren(h('div', { class: 'rec-end' },
     h('p', { class: 'rec-end-big' }, big), h('p', {}, small), h('p', { class: 'rec-url' }, 'everythingsoundacademy.com')));
@@ -493,14 +544,59 @@ async function run() {
   }
   applyText();
   // One long recording: play the next scene by itself after a short pause.
-  if (moved && $('#auto-play').checked && !stopAfter) setTimeout(run, 1500);
+  if (moved && $('#auto-play').checked && !stopAfter && !holdEach) nextTimer = setTimeout(run, 1500);
   stopAfter = false;
+  sendState();
 }
+
+/** Stop the scene now (sound, voice and music too). It is not lost: resume plays it again from the top. */
+function pauseNow() {
+  clearTimeout(nextTimer);
+  if (!live) { paused = true; sendState(); return; }
+  live.stopped = true;
+  for (const kill of [...live.hooks]) kill();
+  live.hooks.clear();
+  player.stop();
+  hush();
+  if (bg.src) { clearInterval(bgFade); bg.pause(); }
+}
+function goTo(i) {
+  if (running) return;
+  clearTimeout(nextTimer);
+  const sc = SCENES[Math.max(0, Math.min(SCENES.length - 1, i))];
+  select.value = sc.id;
+  save('scene', sc.id);
+  applyText();
+  sendState();
+}
+
+// The prompter (another window, same browser) sends these. The first Go must be clicked here, so the browser lets the page play sound.
+cueChannel?.addEventListener('message', ({ data }) => {
+  const i = SCENES.indexOf(current());
+  if (data.cmd === 'hello') sendState();
+  else if (data.cmd === 'play') {
+    if (!navigator.userActivation?.hasBeenActive) { cue({ type: 'needs-click' }); return; }
+    run();
+  } else if (data.cmd === 'pause') pauseNow();
+  else if (data.cmd === 'restart') { if (running) { pauseNow(); setTimeout(run, 400); } else run(); }
+  else if (data.cmd === 'next') goTo(i + 1);
+  else if (data.cmd === 'prev') goTo(i - 1);
+  else if (data.cmd === 'goto') goTo(SCENES.findIndex((s) => s.id === data.id));
+  else if (data.cmd === 'auto') { $('#auto-next').checked = true; $('#auto-play').checked = !!data.on; save('next', 'true'); save('play', String(!!data.on)); sendState(); }
+  else if (data.cmd === 'hold') { holdEach = !!data.on; sendState(); }
+});
 
 // The Master's duet lines (and the others his scenes use), downloaded in the background so he speaks at once.
 preload([...new Set([...LINES.map(([id]) => id).filter((id) => id.startsWith('zen-duet-')), ...ZEN.flatMap((z) => z.lines || [])])]);
 
 $('#go').addEventListener('click', run);
+$('#prompter').addEventListener('click', () => window.open('prompter.html', 'es-prompter', 'width=720,height=900'));
+// Space: pause now / play the scene again from the top.
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || e.target.closest('input, select, textarea, button')) return;
+  e.preventDefault();
+  if (running) pauseNow(); else run();
+});
 $('#hide').addEventListener('click', () => { document.body.classList.add('panel-off'); applyText(); });
 // Settings hidden: tapping the frame starts the run; the ⚙ button brings the settings back.
 $('#stage').addEventListener('click', (e) => {

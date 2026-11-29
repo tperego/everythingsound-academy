@@ -1,0 +1,68 @@
+/* Prompter (prompter.html): big, high-contrast cues you can read from the camera position. */
+:root {
+  --bg: #121110; --card: #1d1b19; --ink: #f4efe8; --muted: #a49c90; --line: #34302b;
+  --accent: #e8743b; --you: #e8743b; --ok: #4cc38a; --zen: #c9b8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 16px clamp(16px, 4vw, 32px) 24px; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.35;
+  display: grid; gap: 14px; max-width: 900px; margin-inline: auto;
+}
+p { margin: 0; }
+.pr-where { color: var(--muted); font-size: 0.95rem; font-weight: 600; }
+.pr-hook { margin: 4px 0 0; font-size: clamp(1.3rem, 4vw, 1.8rem); line-height: 1.2; }
+.pr-film { margin-top: 6px; color: var(--muted); font-size: 1rem; }
+.pr-film:empty { display: none; }
+.pr-alert { background: #4a2a12; border: 1px solid var(--accent); padding: 10px 14px; border-radius: 10px; font-weight: 600; }
+
+.pr-now {
+  background: var(--card); border: 3px solid var(--line); border-radius: 18px; padding: 18px 20px; min-height: 200px;
+  display: grid; align-content: center; gap: 8px; position: relative; transition: border-color 0.2s, background 0.2s;
+}
+.pr-label { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pr-text { font-size: clamp(1.6rem, 6vw, 2.8rem); font-weight: 800; line-height: 1.15; }
+.pr-sub { font-size: clamp(1rem, 3vw, 1.3rem); color: var(--muted); }
+.pr-sub:empty { display: none; }
+.pr-count {
+  position: absolute; top: 14px; right: 18px; font-size: clamp(2.4rem, 9vw, 4rem); font-weight: 900; line-height: 1;
+  color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.pr-now.you { border-color: var(--you); background: #2b1a10; }
+.pr-now.you .pr-label { color: var(--you); }
+.pr-now.ask { border-color: var(--ok); }
+.pr-now.ask .pr-label, .pr-now.ask .pr-text { color: var(--ok); }
+.pr-now.zen .pr-label { color: var(--zen); }
+.pr-now.zen .pr-text { font-style: italic; font-weight: 700; }
+.pr-now.paused { border-style: dashed; }
+
+.pr-next { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: grid; gap: 4px; }
+.pr-next-text { font-size: clamp(1.1rem, 3.6vw, 1.5rem); font-weight: 700; }
+
+.pr-controls { display: grid; grid-template-columns: 1fr 1.6fr 1fr 1fr; gap: 8px; }
+.pr-controls button {
+  font: inherit; font-weight: 700; font-size: 1.05rem; padding: 14px 8px; border-radius: 12px; cursor: pointer;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line);
+}
+.pr-controls button:hover { border-color: var(--muted); }
+.pr-controls .pr-main { background: var(--accent); border-color: var(--accent); color: #1a0e06; font-size: 1.2rem; }
+.pr-controls .pr-main.is-pause { background: #f4efe8; border-color: #f4efe8; }
+.pr-options { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; color: var(--muted); }
+.pr-options label { display: inline-flex; gap: 6px; align-items: center; }
+.pr-jump select { font: inherit; max-width: min(520px, 80vw); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+
+.pr-script-box summary { cursor: pointer; color: var(--muted); font-weight: 700; }
+.pr-script { margin: 8px 0 0; padding-left: 1.6em; display: grid; gap: 4px; }
+.pr-script li { color: var(--muted); }
+.pr-script li b { color: var(--ink); }
+.pr-script li.you b { color: var(--you); }
+.pr-script li.ask { color: var(--ok); }
+.pr-script li.done { opacity: 0.45; }
+.pr-script li.now { color: var(--ink); background: #2a2622; border-radius: 6px; padding: 2px 6px; margin-left: -6px; }
+.pr-help { color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 520px) {
+  .pr-controls { grid-template-columns: 1fr 1fr; }
+  .pr-controls .pr-main { grid-column: 1 / -1; grid-row: 1; }
+}

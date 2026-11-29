@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Prompter · Scenes · Everything Sound Academy</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/prompter.css?v=202611291044">
+</head>
+<!-- The prompter for filming yourself while the scenes play (record2.html, same browser, another window).
+     Keep this window out of the screen recording: it shows your cues and the answers, and controls the scenes. -->
+<body>
+  <header class="pr-top">
+    <p class="pr-where" id="where">Connecting to the scenes page…</p>
+    <h1 class="pr-hook" id="hook"></h1>
+    <p class="pr-film" id="film"></p>
+  </header>
+
+  <p class="pr-alert" id="alert" hidden></p>
+
+  <section class="pr-now" id="now" aria-live="polite">
+    <p class="pr-label" id="now-label">Ready</p>
+    <p class="pr-text" id="now-text">Press Play (or Space) when you are recording.</p>
+    <p class="pr-sub" id="now-sub"></p>
+    <div class="pr-count" id="count" hidden></div>
+  </section>
+
+  <section class="pr-next" id="next-box">
+    <p class="pr-label">Next for you</p>
+    <p class="pr-next-text" id="next"></p>
+  </section>
+
+  <nav class="pr-controls">
+    <button type="button" id="prev" title="Previous scene (←)">◀ Prev</button>
+    <button type="button" class="pr-main" id="play" title="Play or pause (Space)">▶ Play</button>
+    <button type="button" id="restart" title="Play this scene again from the top (R)">↺ Again</button>
+    <button type="button" id="next-btn" title="Next scene (→)">Next ▶</button>
+  </nav>
+  <div class="pr-options">
+    <label><input type="checkbox" id="auto"> Play the next scene by itself</label>
+    <label><input type="checkbox" id="hold"> …but wait for me after each scene</label>
+    <label class="pr-jump">Scene <select id="jump"></select></label>
+  </div>
+
+  <details class="pr-script-box" open>
+    <summary>This scene, step by step</summary>
+    <ol class="pr-script" id="script"></ol>
+  </details>
+
+  <p class="pr-help">Space: pause now / play again · ← → scenes · R: this scene again from the top. Pausing stops the scene at once; playing again starts it from the top, so you cut at the pause in CapCut.</p>
+
+  <script type="module" src="js/prompter.js?v=202611291044"></script>
+</body>
+</html>
