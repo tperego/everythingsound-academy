@@ -2,9 +2,9 @@
 // The URL and publishable key are meant to be public: the database's security rules (supabase/schema.sql)
 // decide what each signed-in person can read or change.
 
-import { h } from './util.js?v=202612011557';
-import { celebrate, summarise, xpChip } from './game.js?v=202612011557';
-import { PAID_NOTE } from './plans.js?v=202612011557';
+import { h } from './util.js?v=202612011748';
+import { celebrate, summarise, xpChip } from './game.js?v=202612011748';
+import { PAID_NOTE } from './plans.js?v=202612011748';
 
 const SUPABASE_URL = 'https://joiozvkdjhgmgrlsbooy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_XA9xQHE9c_juWcnk2V7y5g_hTS0pIIb';
@@ -313,6 +313,13 @@ export async function notifyPaid() {
   const { data, error } = await sb().rpc('notify_paid');
   if (error) throw new Error(friendly(error));
   return data;
+}
+
+/** Has this free account paid through Stripe and is still waiting for the teacher to switch the membership on?
+ *  true or false from the database (supabase/paid-note.sql, paid_pending); null if that can't be checked. */
+export async function paidPending() {
+  const { data, error } = await sb().rpc('paid_pending');
+  return error ? null : !!data;
 }
 
 /** Teacher: students who came back from Stripe's checkout in the last 14 days and are still on the free plan.

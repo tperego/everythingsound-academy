@@ -33,3 +33,16 @@ end;
 $$;
 revoke execute on function public.notify_paid() from public, anon;
 grant execute on function public.notify_paid() to authenticated;
+
+-- The Membership page asks this to show a free student "Payment received, waiting to be switched on"
+-- (and to hide the join button so they don't pay twice). Tapping Start membership deletes the note,
+-- so this turns false then; it also stops after 14 days.
+create or replace function public.paid_pending() returns boolean
+language sql stable security definer set search_path = public, private as $$
+  select auth.uid() is not null and private.plan_of(auth.uid()) = 'free' and exists (
+    select 1 from public.messages
+    where channel = 'dm:' || auth.uid()::text and author_id = auth.uid() and not deleted
+      and body like 'Payment made:%' and created_at > now() - interval '14 days');
+$$;
+revoke execute on function public.paid_pending() from public, anon;
+grant execute on function public.paid_pending() to authenticated;

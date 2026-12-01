@@ -5,6 +5,7 @@
 export const PLANS = {
   free: {
     name: 'Free',
+    tagline: 'The whole Music Theory course, at your own pace.',
     price: '£0',
     feedback: 10, // pieces of work sent to the teacher, in total
     perks: [
@@ -16,6 +17,7 @@ export const PLANS = {
   },
   member: {
     name: 'Member',
+    tagline: 'Learn live with Dr Tommaso, every month.',
     price: '£29',
     per: 'a month',
     feedback: 30, // a month

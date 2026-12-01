@@ -2,12 +2,12 @@
 // The scenes page sends what happens (BroadcastChannel 'es-scenes'); this page shows what to say, the right
 // answers, and what comes next, and sends back play / pause / next. Keep this window out of the screen recording.
 
-import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202612011557';
-import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202612011557';
-import { SCENES as SPECIALS } from './scene-specials.js?v=202612011557';
-import { SCENES as EXTRAS } from './scene-classics.js?v=202612011557';
-import { SCENES as ZEN } from './scene-zen.js?v=202612011557';
-import { LINES } from './zen-lines.js?v=202612011557';
+import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202612011748';
+import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202612011748';
+import { SCENES as SPECIALS } from './scene-specials.js?v=202612011748';
+import { SCENES as EXTRAS } from './scene-classics.js?v=202612011748';
+import { SCENES as ZEN } from './scene-zen.js?v=202612011748';
+import { LINES } from './zen-lines.js?v=202612011748';
 
 const $ = (s) => document.querySelector(s);
 const SCENES = [...WEEKS_1_3, ...WEEKS_4_10, ...SPECIALS, ...EXTRAS, ...ZEN];

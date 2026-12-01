@@ -813,10 +813,18 @@ a.btn { text-decoration: none; display: inline-block; }
 .plan-card.current { box-shadow: 0 0 0 2px var(--accent) inset; }
 .plan-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .plan-top h2 { margin: 0; }
-.plan-price { margin: 0; font-size: 1.1rem; }
-.plan-price strong { font-size: 2rem; letter-spacing: -0.02em; }
-.plan-perks { margin: 0; padding-left: 1.2em; flex: 1; }
-.plan-perks li { margin: 4px 0; }
+.plan-tagline { margin: 0; color: var(--ink-2); font-size: 1.05rem; }
+.plan-card.featured .plan-tagline { color: var(--accent); font-weight: 700; }
+.plan-perks { margin: 0; padding: 0; list-style: none; flex: 1; font-size: 1.05rem; }
+.plan-perks li { position: relative; margin: 8px 0; padding-left: 1.7em; line-height: 1.4; }
+.plan-perks li::before { content: '✓'; position: absolute; left: 0; top: 0; width: 1.25em; height: 1.25em; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.8em; font-weight: 700; background: var(--accent); color: #fff; margin-top: 0.15em; }
+.plan-card:not(.featured) .plan-perks li::before { background: var(--ink-2); }
+.plan-card.featured .plan-perks li:not(:first-child) { font-weight: 600; }
+.plan-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  padding-top: 12px; border-top: 1px solid var(--line); }
+.plan-price { margin: 0; font-size: 0.95rem; }
+.plan-price strong { font-size: 1.2rem; }
 .plans-faq dt { font-weight: 700; margin-top: 12px; }
 .plans-faq dd { margin: 4px 0 0; color: var(--ink-2); }
 .warn-card { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; margin-bottom: 16px; }

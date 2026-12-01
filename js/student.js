@@ -1,19 +1,19 @@
 // Student lesson page: video, exercises, composer, checks, DAW round-trip, submission, feedback.
 
-import { chordsFound, runChecks } from './checks.js?v=202612011557';
-import { FORM_LABELS } from './form.js?v=202612011557';
-import { QuizView } from './quiz.js?v=202612011557';
-import { KIND_LABELS, LESSONS, findExercise, findLesson } from './lessons.js?v=202612011557';
-import { COURSE, courseLessons, lessonNeighbours } from './course.js?v=202612011557';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612011557';
-import { renderChecks, renderMidiAnalysis } from './panels.js?v=202612011557';
-import { newProject, normalizeProject, setBars } from './project.js?v=202612011557';
-import { MAX_ATTACHMENT_BYTES, makeSubmission, parseAnswers, parseFeedback, submissionFileName } from './submission.js?v=202612011557';
-import { feedbackText, hasMemberPerks } from './plans.js?v=202612011557';
-import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, readFileBytes, slug, store, toast, unpack } from './util.js?v=202612011557';
-import { Workspace } from './workspace.js?v=202612011557';
-import { masterMoment, prepareMoment } from './zen-moment.js?v=202612011557';
-import { awardXp, getSubmission, myPlan, myProfile, myProgress, renderAccountWidget, saveProgress, submitOnline } from './auth.js?v=202612011557';
+import { chordsFound, runChecks } from './checks.js?v=202612011748';
+import { FORM_LABELS } from './form.js?v=202612011748';
+import { QuizView } from './quiz.js?v=202612011748';
+import { KIND_LABELS, LESSONS, findExercise, findLesson } from './lessons.js?v=202612011748';
+import { COURSE, courseLessons, lessonNeighbours } from './course.js?v=202612011748';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612011748';
+import { renderChecks, renderMidiAnalysis } from './panels.js?v=202612011748';
+import { newProject, normalizeProject, setBars } from './project.js?v=202612011748';
+import { MAX_ATTACHMENT_BYTES, makeSubmission, parseAnswers, parseFeedback, submissionFileName } from './submission.js?v=202612011748';
+import { feedbackText, hasMemberPerks } from './plans.js?v=202612011748';
+import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, readFileBytes, slug, store, toast, unpack } from './util.js?v=202612011748';
+import { Workspace } from './workspace.js?v=202612011748';
+import { masterMoment, prepareMoment } from './zen-moment.js?v=202612011748';
+import { awardXp, getSubmission, myPlan, myProfile, myProgress, renderAccountWidget, saveProgress, submitOnline } from './auth.js?v=202612011748';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);

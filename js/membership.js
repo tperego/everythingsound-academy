@@ -3,11 +3,12 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011557';
-import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011557';
-import { h, toast } from './util.js?v=202612011557';
+import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, paidPending, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011748';
+import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011748';
+import { h, toast } from './util.js?v=202612011748';
 
 const $ = (s) => document.querySelector(s);
+const PAID_KEY = 'esa-paid-at'; // when this device came back from Stripe's checkout
 const KIND = { group: 'Group session', private: 'Private session' };
 const fmtWhen = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const monthKey = (t) => new Date(t).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Europe/London' });
@@ -225,15 +226,33 @@ function card(id, current, action) {
     h('div', { class: 'plan-top' },
       h('h2', {}, p.name),
       current ? h('span', { class: 'badge ok' }, 'Your plan') : ''),
-    h('p', { class: 'plan-price' }, h('strong', {}, p.price), p.per ? h('span', { class: 'muted' }, ` ${p.per}`) : ''),
+    p.tagline ? h('p', { class: 'plan-tagline' }, p.tagline) : '',
+    // The benefits come first and stand out; the price is a small line next to the button.
     h('ul', { class: 'plan-perks' }, p.perks.map((t) => h('li', {}, t))),
-    action);
+    h('div', { class: 'plan-foot' },
+      h('p', { class: 'plan-price' }, h('strong', {}, p.price), p.per ? h('span', { class: 'muted' }, ` ${p.per}`) : ''),
+      action));
 }
 
 async function render() {
   renderAccountWidget($('#account-widget'));
   const [user, profile, plan] = await Promise.all([currentUser(), myProfile().catch(() => null), myPlan().catch(() => null)]);
   const kind = plan?.plan || (profile?.role === 'teacher' ? 'teacher' : user ? 'free' : null);
+
+  // Paid through Stripe but not switched on yet: the database knows (paid_pending); this device also
+  // remembers a return from checkout for 14 days, in case that check isn't available.
+  const backFromStripe = new URLSearchParams(location.search).has('paid');
+  let pending = false;
+  if (kind === 'free') {
+    if (backFromStripe) { try { localStorage.setItem(PAID_KEY, String(Date.now())); } catch {} }
+    let at = 0;
+    try { at = Number(localStorage.getItem(PAID_KEY)) || 0; } catch {}
+    const db = await paidPending().catch(() => null);
+    // Straight back from checkout, the note to the teacher may not be written yet, so trust the redirect.
+    pending = backFromStripe || (db ?? (Date.now() - at < 14 * 86400000));
+  } else if (kind) {
+    try { localStorage.removeItem(PAID_KEY); } catch {}
+  }
 
   // This account's plan.
   const mine = $('#my-plan');
@@ -251,6 +270,7 @@ async function render() {
         h('p', { class: 'muted small' }, kind === 'teacher' ? 'No limits.' : `Feedback from Dr Tommaso: ${feedbackText(plan)}.`,
           kind === 'class' ? ' You joined with a class code, so the member perks are included.' : '',
           plan?.member_since ? ` Member since ${new Date(plan.member_since).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}.` : ''),
+        pending ? h('p', { class: 'paid-note' }, '✓ Payment received. Dr Tommaso will switch on your membership soon.') : '',
         isMember ? h('ul', { class: 'plan-perks' }, PLANS.member.perks.filter((t) => t !== 'Everything in Free').map((t) => h('li', {}, t))) : ''),
       kind !== 'member' ? ''
         : byInvoice ? h('a', { class: 'btn ghost', href: `chat.html?dm=me&about=${encodeURIComponent('I’d like to cancel my membership.')}` }, 'Cancel: message Dr Tommaso')
@@ -259,7 +279,7 @@ async function render() {
 
   // Back from Stripe's checkout (the Payment Link redirects to membership.html?paid=1). The membership is
   // switched on by the teacher, so until then say the payment arrived and what happens next.
-  if (user && new URLSearchParams(location.search).has('paid') && kind !== 'teacher') {
+  if (user && backFromStripe && kind !== 'teacher') {
     mine.prepend(kind === 'member'
       ? h('section', { class: 'card paid-card' }, h('strong', {}, 'Welcome, you’re a member!'),
         h('p', { class: 'small' }, 'Book your live sessions below, and send your work for feedback from any lesson.'))
@@ -273,6 +293,8 @@ async function render() {
   const asked = byInvoice && user && kind === 'free' ? await askedAt(user.id) : null;
   const memberAction = kind === 'member' || kind === 'class' || kind === 'teacher'
     ? h('p', { class: 'muted small' }, kind === 'teacher' ? 'This is what students see.' : 'You have these perks.')
+    : pending
+      ? h('p', { class: 'paid-note' }, '✓ Paid. Waiting for Dr Tommaso to switch it on.')
     : byInvoice
       ? (user ? askBox(user, profile, asked) : h('a', { class: 'btn primary', href: 'account.html?next=membership.html' }, 'Create an account first'))
     : join
