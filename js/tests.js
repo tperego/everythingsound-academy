@@ -1,15 +1,15 @@
 // Logic tests, run in the browser: open tests.html.
 
-import { runChecks } from './checks.js?v=202612011528';
-import { LESSONS } from './lessons.js?v=202612011528';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612011528';
-import { buildEvents, chordEvents, newProject, normalizeProject, removeOverlaps } from './project.js?v=202612011528';
-import { projectToAbc } from './staff.js?v=202612011528';
-import { makeSubmission, parseSubmission } from './submission.js?v=202612011528';
-import { bassForChordTone, chordInfo, keySignatureSf, relFor, scaleNames } from './theory.js?v=202612011528';
-import { pack, unpack } from './util.js?v=202612011528';
-import { makeQuestion } from './quiz.js?v=202612011528';
-import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612011528';
+import { runChecks } from './checks.js?v=202612011557';
+import { LESSONS } from './lessons.js?v=202612011557';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612011557';
+import { buildEvents, chordEvents, newProject, normalizeProject, removeOverlaps } from './project.js?v=202612011557';
+import { projectToAbc } from './staff.js?v=202612011557';
+import { makeSubmission, parseSubmission } from './submission.js?v=202612011557';
+import { bassForChordTone, chordInfo, keySignatureSf, relFor, scaleNames } from './theory.js?v=202612011557';
+import { pack, unpack } from './util.js?v=202612011557';
+import { makeQuestion } from './quiz.js?v=202612011557';
+import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612011557';
 
 const results = [];
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);

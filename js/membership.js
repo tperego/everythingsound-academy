@@ -3,9 +3,9 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011528';
-import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011528';
-import { h, toast } from './util.js?v=202612011528';
+import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011557';
+import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011557';
+import { h, toast } from './util.js?v=202612011557';
 
 const $ = (s) => document.querySelector(s);
 const KIND = { group: 'Group session', private: 'Private session' };
@@ -237,6 +237,9 @@ async function render() {
 
   // This account's plan.
   const mine = $('#my-plan');
+  // Members and class students see their perks in "Your plan"; the price cards are for everyone else.
+  const isMember = kind === 'member' || kind === 'class';
+  $('#plan-cards').hidden = isMember;
   if (!user) {
     mine.replaceChildren(h('div', { class: 'row wrap' }, h('a', { class: 'btn primary', href: 'account.html?next=membership.html' }, 'Create a free account'),
       h('a', { class: 'btn', href: 'account.html?next=membership.html' }, 'Sign in')));
@@ -247,7 +250,8 @@ async function render() {
         h('h2', {}, PLAN_LABEL[kind] || 'Free'),
         h('p', { class: 'muted small' }, kind === 'teacher' ? 'No limits.' : `Feedback from Dr Tommaso: ${feedbackText(plan)}.`,
           kind === 'class' ? ' You joined with a class code, so the member perks are included.' : '',
-          plan?.member_since ? ` Member since ${new Date(plan.member_since).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}.` : '')),
+          plan?.member_since ? ` Member since ${new Date(plan.member_since).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}.` : ''),
+        isMember ? h('ul', { class: 'plan-perks' }, PLANS.member.perks.filter((t) => t !== 'Everything in Free').map((t) => h('li', {}, t))) : ''),
       kind !== 'member' ? ''
         : byInvoice ? h('a', { class: 'btn ghost', href: `chat.html?dm=me&about=${encodeURIComponent('I’d like to cancel my membership.')}` }, 'Cancel: message Dr Tommaso')
           : LINKS.manage ? h('a', { class: 'btn ghost', href: LINKS.manage, target: '_blank', rel: 'noopener' }, 'Manage or cancel') : ''));

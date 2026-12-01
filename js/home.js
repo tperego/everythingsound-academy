@@ -1,9 +1,9 @@
 // Course home: modules, lessons, progress, and a way back into where the student left off.
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612011528';
-import { h, store } from './util.js?v=202612011528';
-import { myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612011528';
-import { journeyStrip, summarise } from './game.js?v=202612011528';
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612011557';
+import { h, store } from './util.js?v=202612011557';
+import { myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612011557';
+import { journeyStrip, summarise } from './game.js?v=202612011557';
 
 const $ = (sel) => document.querySelector(sel);
 

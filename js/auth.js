@@ -2,9 +2,9 @@
 // The URL and publishable key are meant to be public: the database's security rules (supabase/schema.sql)
 // decide what each signed-in person can read or change.
 
-import { h } from './util.js?v=202612011528';
-import { celebrate, summarise, xpChip } from './game.js?v=202612011528';
-import { PAID_NOTE } from './plans.js?v=202612011528';
+import { h } from './util.js?v=202612011557';
+import { celebrate, summarise, xpChip } from './game.js?v=202612011557';
+import { PAID_NOTE } from './plans.js?v=202612011557';
 
 const SUPABASE_URL = 'https://joiozvkdjhgmgrlsbooy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_XA9xQHE9c_juWcnk2V7y5g_hTS0pIIb';
@@ -320,7 +320,7 @@ export async function notifyPaid() {
 export async function paidWaiting(plans = null) {
   const since = new Date(Date.now() - 14 * 86400000).toISOString();
   const [{ data, error }, pl] = await Promise.all([
-    sb().from('messages').select('channel, author_id, author_name, created_at').like('body', `${PAID_NOTE}%`)
+    sb().from('messages').select('id, channel, author_id, author_name, created_at').like('body', `${PAID_NOTE}%`)
       .eq('deleted', false).gte('created_at', since).order('created_at', { ascending: false }).limit(200),
     plans ? Promise.resolve(plans) : classPlans(),
   ]);

@@ -1,12 +1,12 @@
 // Teacher: every student's level, badges, streak, lesson progress and submissions.
 // The database only lets the teacher account read other students' rows (supabase/schema.sql, game.sql).
 
-import { classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612011528';
-import { courseLessons } from './course.js?v=202612011528';
-import { earnedBadges, journeyCard, summarise } from './game.js?v=202612011528';
-import { findExercise } from './lessons.js?v=202612011528';
-import { PLAN_LABEL } from './plans.js?v=202612011528';
-import { h, store, toast } from './util.js?v=202612011528';
+import { chatDelete, classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612011557';
+import { courseLessons } from './course.js?v=202612011557';
+import { earnedBadges, journeyCard, summarise } from './game.js?v=202612011557';
+import { findExercise } from './lessons.js?v=202612011557';
+import { PLAN_LABEL } from './plans.js?v=202612011557';
+import { h, store, toast } from './util.js?v=202612011557';
 
 const listEl = document.getElementById('student-list');
 const detailEl = document.getElementById('detail');
@@ -137,6 +137,8 @@ function membershipBox(r) {
     if (!on && !confirm(`End ${r.name}’s membership? They go back to the free plan and lose the Recording course (unless they joined it with a class code).`)) return;
     try {
       await setMembership(r.id, on);
+      // The "Payment made" note has done its job: remove it, so the new member doesn't find it in their chat.
+      if (on && paid.has(r.id)) await chatDelete(paid.get(r.id).id).catch(() => {});
       plans = await classPlans();
       paid = await paidWaiting(plans);
       toast(on ? `${r.name} is now a member.` : `${r.name}’s membership has ended.`);
