@@ -3,9 +3,9 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011331';
-import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011331';
-import { h, toast } from './util.js?v=202612011331';
+import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011456';
+import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011456';
+import { h, toast } from './util.js?v=202612011456';
 
 const $ = (s) => document.querySelector(s);
 const KIND = { group: 'Group session', private: 'Private session' };
@@ -245,6 +245,16 @@ async function render() {
       kind !== 'member' ? ''
         : byInvoice ? h('a', { class: 'btn ghost', href: `chat.html?dm=me&about=${encodeURIComponent('I’d like to cancel my membership.')}` }, 'Cancel: message Dr Tommaso')
           : LINKS.manage ? h('a', { class: 'btn ghost', href: LINKS.manage, target: '_blank', rel: 'noopener' }, 'Manage or cancel') : ''));
+  }
+
+  // Back from Stripe's checkout (the Payment Link redirects to membership.html?paid=1). The membership is
+  // switched on by the teacher, so until then say the payment arrived and what happens next.
+  if (user && new URLSearchParams(location.search).has('paid') && kind !== 'teacher') {
+    mine.prepend(kind === 'member'
+      ? h('section', { class: 'card paid-card' }, h('strong', {}, 'Welcome, you’re a member!'),
+        h('p', { class: 'small' }, 'Book your live sessions below, and send your work for feedback from any lesson.'))
+      : h('section', { class: 'card paid-card' }, h('strong', {}, 'Thank you! Your payment went through.'),
+        h('p', { class: 'small' }, 'Dr Tommaso will switch on your membership soon, and you’ll see “Member” here. Stripe has emailed you a receipt.')));
   }
 
   // The two plans side by side.

@@ -1,7 +1,7 @@
 // Standard MIDI File writer and reader. Works with Ableton Live, Logic Pro and Pro Tools.
 
-import { buildEvents, formSections } from './project.js?v=202612011331';
-import { SCALES, detectChord, inKeyPcs, keySignatureSf } from './theory.js?v=202612011331';
+import { buildEvents, formSections } from './project.js?v=202612011456';
+import { SCALES, detectChord, inKeyPcs, keySignatureSf } from './theory.js?v=202612011456';
 
 export const PPQ = 480;
 
