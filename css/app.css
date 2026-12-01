@@ -822,6 +822,10 @@ a.btn { text-decoration: none; display: inline-block; }
 .warn-card { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; margin-bottom: 16px; }
 .paid-card { border: 2px solid var(--ok); margin-top: 14px; }
 .paid-card strong { color: var(--ok); }
+.chat-badge.paid-badge { background: var(--ok); }
+.paid-alert { border: 2px solid var(--ok); margin: 0 0 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.paid-alert strong { color: var(--ok); }
+.paid-note { color: var(--ok); font-weight: 700; }
 .plan-pill { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2); }
 .plan-pill.member { background: var(--accent); color: var(--accent-ink); }
 .plan-pill.class { background: var(--ok); color: #fff; }

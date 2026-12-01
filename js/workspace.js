@@ -1,12 +1,12 @@
 // Workspace = toolbar (transport, key, tempo, bars, view, mutes, MIDI out) + composer + staff view.
 
-import { Player, listMidiOutputs } from './audio.js?v=202612011456';
-import { Composer } from './composer.js?v=202612011456';
-import { BAR_OPTIONS, changeMode, cloneProject, keyForMode, normalizeProject, setBars, sliceProject } from './project.js?v=202612011456';
-import { renderStaff } from './staff.js?v=202612011456';
-import { ChordSheet, PianoView } from './piano.js?v=202612011456';
-import { KEY_OPTIONS, SCALES } from './theory.js?v=202612011456';
-import { h, store, toast } from './util.js?v=202612011456';
+import { Player, listMidiOutputs } from './audio.js?v=202612011507';
+import { Composer } from './composer.js?v=202612011507';
+import { BAR_OPTIONS, changeMode, cloneProject, keyForMode, normalizeProject, setBars, sliceProject } from './project.js?v=202612011507';
+import { renderStaff } from './staff.js?v=202612011507';
+import { ChordSheet, PianoView } from './piano.js?v=202612011507';
+import { KEY_OPTIONS, SCALES } from './theory.js?v=202612011507';
+import { h, store, toast } from './util.js?v=202612011507';
 
 export class Workspace {
   constructor(root, { readOnly = false, onChange = () => {}, player = null, letters = false } = {}) {

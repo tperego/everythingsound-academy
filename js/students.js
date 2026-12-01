@@ -1,12 +1,12 @@
 // Teacher: every student's level, badges, streak, lesson progress and submissions.
 // The database only lets the teacher account read other students' rows (supabase/schema.sql, game.sql).
 
-import { classData, classPlans, mailingList, myProfile, renderAccountWidget, setMembership } from './auth.js?v=202612011456';
-import { courseLessons } from './course.js?v=202612011456';
-import { earnedBadges, journeyCard, summarise } from './game.js?v=202612011456';
-import { findExercise } from './lessons.js?v=202612011456';
-import { PLAN_LABEL } from './plans.js?v=202612011456';
-import { h, store, toast } from './util.js?v=202612011456';
+import { classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612011507';
+import { courseLessons } from './course.js?v=202612011507';
+import { earnedBadges, journeyCard, summarise } from './game.js?v=202612011507';
+import { findExercise } from './lessons.js?v=202612011507';
+import { PLAN_LABEL } from './plans.js?v=202612011507';
+import { h, store, toast } from './util.js?v=202612011507';
 
 const listEl = document.getElementById('student-list');
 const detailEl = document.getElementById('detail');
@@ -15,6 +15,7 @@ const STATUS_TEXT = { tried: 'tried', passed: 'checks passed', submitted: 'sent 
 
 let rows = []; // one per student, see build()
 let plans = new Map(); // student id -> {plan, feedback_used, feedback_limit, member_since} (supabase/membership.sql)
+let paid = new Map(); // student id -> their "Payment made" message: paid through Stripe, membership not switched on yet
 let currentId = new URLSearchParams(location.search).get('id');
 let sortBy = store.get('es.students.sort', 'active');
 let filter = '';
@@ -94,10 +95,18 @@ function renderList() {
             r.summary.current ? `🔥 ${r.summary.current}` : '',
           ].filter(Boolean).join(' · ')),
           h('span', { class: 'muted small' }, r.lastActive ? `Active ${fmtDay(r.lastActive)}` : 'Not started yet',
-            r.waiting ? h('b', { class: 'waiting' }, ` · ${r.waiting} to mark`) : ''))))) : [h('li', { class: 'muted small' }, filter ? 'No student with that name.' : 'No students yet.')]));
+            r.waiting ? h('b', { class: 'waiting' }, ` · ${r.waiting} to mark`) : ''),
+          paid.has(r.id) ? h('span', { class: 'small paid-note' }, '💳 Paid: start membership') : '')))) : [h('li', { class: 'muted small' }, filter ? 'No student with that name.' : 'No students yet.')]));
   };
   drawItems();
+  // New members who paid through Stripe and are waiting to be switched on.
+  const waitingPaid = rows.filter((r) => paid.has(r.id));
+  const paidAlert = waitingPaid.length ? h('section', { class: 'card paid-alert' },
+    h('strong', {}, `💳 ${waitingPaid.length} new member${waitingPaid.length === 1 ? '' : 's'} to switch on`),
+    h('p', { class: 'muted small' }, 'They came back from Stripe’s checkout. Check the payment in Stripe, then tap Start membership.'),
+    h('div', { class: 'row wrap' }, waitingPaid.map((r) => h('button', { type: 'button', class: 'btn small primary', onclick: () => select(r.id) }, r.name)))) : '';
   listEl.replaceChildren(
+    paidAlert,
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Course' }, h('button', { type: 'button', class: 'on', 'aria-pressed': 'true' }, 'Music Theory'),
       h('a', { class: 'btn small ghost', href: `https://recording.everythingsoundacademy.com/students.html${currentId ? `?id=${encodeURIComponent(currentId)}` : ''}` }, 'Recording')),
     h('h3', { class: 'inbox-title' }, `${rows.length} student${rows.length === 1 ? '' : 's'}`),
@@ -129,6 +138,7 @@ function membershipBox(r) {
     try {
       await setMembership(r.id, on);
       plans = await classPlans();
+      paid = await paidWaiting(plans);
       toast(on ? `${r.name} is now a member.` : `${r.name}’s membership has ended.`);
       renderList();
       renderDetail();
@@ -140,7 +150,8 @@ function membershipBox(r) {
       h('h2', {}, PLAN_LABEL[p.plan] || p.plan),
       h('p', { class: 'muted small' }, used,
         p.member_since ? ` Member since ${fmtDay(p.member_since)}.` : '',
-        p.plan === 'class' ? ' Joined with a class code: member perks included.' : '')),
+        p.plan === 'class' ? ' Joined with a class code: member perks included.' : ''),
+      paid.has(r.id) ? h('p', { class: 'small paid-note' }, `💳 Paid through Stripe on ${fmtDay(paid.get(r.id).created_at)}. Check the payment in Stripe, then start the membership.`) : ''),
     p.plan === 'member'
       ? h('button', { type: 'button', class: 'btn', onclick: () => change(false) }, 'End membership')
       : h('button', { type: 'button', class: 'btn primary', onclick: () => change(true) }, 'Start membership'));
@@ -306,6 +317,7 @@ async function load() {
     const [data, pl] = await Promise.all([classData(), classPlans()]);
     rows = build(data);
     plans = pl;
+    paid = await paidWaiting(plans).catch(() => new Map());
   } catch (err) {
     listEl.replaceChildren(h('p', { class: 'warn' }, `Couldn’t load your students: ${err.message}`));
     return;

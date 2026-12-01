@@ -2,8 +2,9 @@
 // The URL and publishable key are meant to be public: the database's security rules (supabase/schema.sql)
 // decide what each signed-in person can read or change.
 
-import { h } from './util.js?v=202612011456';
-import { celebrate, summarise, xpChip } from './game.js?v=202612011456';
+import { h } from './util.js?v=202612011507';
+import { celebrate, summarise, xpChip } from './game.js?v=202612011507';
+import { PAID_NOTE } from './plans.js?v=202612011507';
 
 const SUPABASE_URL = 'https://joiozvkdjhgmgrlsbooy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_XA9xQHE9c_juWcnk2V7y5g_hTS0pIIb';
@@ -160,13 +161,18 @@ export async function renderAccountWidget(el) {
     return;
   }
   const badge = h('span', { class: 'chat-badge', hidden: true });
+  const paidBadge = h('span', { class: 'chat-badge paid-badge', hidden: true, title: 'Paid: switch on their membership' });
   // This site is Music Theory: the other courses are listed under "Other courses" on the home page.
   el.replaceChildren(
     h('a', { class: 'btn small', href: 'chat.html', title: 'Course chat and messages with your teacher' }, '💬 Chat', badge),
     h('a', { class: 'btn small', href: 'account.html', title: 'My profile: your work and your teacher’s feedback' }, `👤 ${p.full_name || 'My profile'}`),
     p.role === 'teacher' ? h('a', { class: 'btn small ghost', href: 'mark.html' }, 'Inbox') : '',
-    p.role === 'teacher' ? h('a', { class: 'btn small ghost', href: 'students.html' }, 'Students') : '',
+    p.role === 'teacher' ? h('a', { class: 'btn small ghost', href: 'students.html', title: 'Your students, and new members to switch on' }, 'Students', paidBadge) : '',
   );
+  // Teacher: how many students have paid through Stripe and are waiting for their membership to be switched on.
+  if (p.role === 'teacher') {
+    paidWaiting().then((m) => { if (m.size) { paidBadge.textContent = `💳 ${m.size}`; paidBadge.hidden = false; } }).catch(() => {});
+  }
   if (p.role !== 'teacher') {
     myXpEvents().then((ev) => { if (ev) el.prepend(xpChip(summarise(ev))); }).catch(() => {});
   }
@@ -299,6 +305,24 @@ export async function classPlans() {
   const { data, error } = await sb().rpc('class_plans');
   if (error) return new Map();
   return new Map((data || []).map((r) => [r.user_id, r]));
+}
+
+/** Teacher: students who came back from Stripe's checkout in the last 14 days and are still on the free plan.
+ *  Map of student id -> their "Payment made" message (see PAID_NOTE in plans.js). */
+export async function paidWaiting(plans = null) {
+  const since = new Date(Date.now() - 14 * 86400000).toISOString();
+  const [{ data, error }, pl] = await Promise.all([
+    sb().from('messages').select('channel, author_id, author_name, created_at').like('body', `${PAID_NOTE}%`)
+      .eq('deleted', false).gte('created_at', since).order('created_at', { ascending: false }).limit(200),
+    plans ? Promise.resolve(plans) : classPlans(),
+  ]);
+  if (error) return new Map();
+  const out = new Map();
+  for (const m of data) {
+    if (m.channel !== `dm:${m.author_id}` || pl.get(m.author_id)?.plan !== 'free' || out.has(m.author_id)) continue;
+    out.set(m.author_id, m);
+  }
+  return out;
 }
 
 /** Teacher only: start (true) or end (false) a student's membership. Returns their plan now. */

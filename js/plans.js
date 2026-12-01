@@ -45,6 +45,10 @@ export const LINKS = {
 /** The start of the private message a student sends to ask for a membership (PAY_BY 'invoice'). */
 export const JOIN_ASK = 'Membership request:';
 
+/** The start of the private message sent for a student who comes back from Stripe's checkout (PAY_BY 'link'):
+ *  the teacher sees it as an unread message and as "Paid: start membership" on the Students page. */
+export const PAID_NOTE = 'Payment made:';
+
 /** 'member' and 'class' get the member perks; 'teacher' has no limits. */
 export const hasMemberPerks = (plan) => plan === 'member' || plan === 'class' || plan === 'teacher';
 

@@ -3,9 +3,9 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011456';
-import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011456';
-import { h, toast } from './util.js?v=202612011456';
+import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011507';
+import { JOIN_ASK, LINKS, PAID_NOTE, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011507';
+import { h, toast } from './util.js?v=202612011507';
 
 const $ = (s) => document.querySelector(s);
 const KIND = { group: 'Group session', private: 'Private session' };
@@ -54,6 +54,16 @@ function askBox(user, profile, asked) {
   } }, `Ask to join · ${PLANS.member.price} ${PLANS.member.per}`);
   return h('div', {}, btn,
     h('p', { class: 'muted small' }, 'Dr Tommaso emails you an invoice with a link to pay online. Your membership starts once it’s paid, and a new invoice comes each month. Stop any time.'));
+}
+
+/** Back from Stripe: tell the teacher (a private message, so it shows as unread in Chat and on Students).
+ *  Once per payment: not again if this student already sent one in the last 3 days. */
+async function tellTeacherPaid(user, profile) {
+  const msgs = await chatFetch(dmChannel(user.id), 50).catch(() => []);
+  const recent = Date.now() - 3 * 86400000;
+  if (msgs.some((m) => m.author_id === user.id && !m.deleted && m.body.startsWith(PAID_NOTE) && new Date(m.created_at).getTime() > recent)) return;
+  const name = profile?.full_name || user.user_metadata?.full_name || 'A student';
+  await chatSend(dmChannel(user.id), `${PAID_NOTE} ${name} just paid for a membership through Stripe (${PLANS.member.price} ${PLANS.member.per}). Account email: ${user.email}. Check the payment in Stripe, then tap Start membership on their page in Students.`).catch(() => {});
 }
 
 // ---------- Calendar file ----------
@@ -255,6 +265,7 @@ async function render() {
         h('p', { class: 'small' }, 'Book your live sessions below, and send your work for feedback from any lesson.'))
       : h('section', { class: 'card paid-card' }, h('strong', {}, 'Thank you! Your payment went through.'),
         h('p', { class: 'small' }, 'Dr Tommaso will switch on your membership soon, and you’ll see “Member” here. Stripe has emailed you a receipt.')));
+    if (kind === 'free') tellTeacherPaid(user, profile);
   }
 
   // The two plans side by side.
@@ -283,8 +294,8 @@ async function render() {
   } else if (kind === 'teacher' && LINKS.join && LINKS.manage) {
     $('#plan-cards').after(h('section', { class: 'card warn-card' },
       h('strong', {}, 'Teacher: members pay through Stripe'),
-      h('p', { class: 'small' }, 'When Stripe emails you about a new subscription, find the student by their email (or by the “Client reference ID” on the payment, which is their account ID) and tap Start membership on their page in Students.'),
-      h('p', { class: 'small' }, 'When someone cancels, Stripe emails you again: tap End membership once their paid month is over.')));
+      h('p', { class: 'small' }, 'When a student comes back from Stripe’s checkout, you get a message in Chat and a green 💳 on the Students button. Check the payment in Stripe (Payments or Customers), then tap Start membership on their page in Students.'),
+      h('p', { class: 'small' }, 'When someone cancels, Stripe shows their subscription as “Cancels on” a date (Customers or Subscriptions): tap End membership once that date has passed.')));
   } else if (kind === 'teacher' && (!LINKS.join || !LINKS.manage)) {
     const missing = [!LINKS.join && 'how to pay (a Stripe Payment Link or standing order details)', !LINKS.manage && 'how to cancel (Stripe’s customer portal)'].filter(Boolean);
     $('#plan-cards').after(h('section', { class: 'card warn-card' },
