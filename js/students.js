@@ -1,12 +1,12 @@
 // Teacher: every student's level, badges, streak, lesson progress and submissions.
 // The database only lets the teacher account read other students' rows (supabase/schema.sql, game.sql).
 
-import { classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612011507';
-import { courseLessons } from './course.js?v=202612011507';
-import { earnedBadges, journeyCard, summarise } from './game.js?v=202612011507';
-import { findExercise } from './lessons.js?v=202612011507';
-import { PLAN_LABEL } from './plans.js?v=202612011507';
-import { h, store, toast } from './util.js?v=202612011507';
+import { classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612011528';
+import { courseLessons } from './course.js?v=202612011528';
+import { earnedBadges, journeyCard, summarise } from './game.js?v=202612011528';
+import { findExercise } from './lessons.js?v=202612011528';
+import { PLAN_LABEL } from './plans.js?v=202612011528';
+import { h, store, toast } from './util.js?v=202612011528';
 
 const listEl = document.getElementById('student-list');
 const detailEl = document.getElementById('detail');

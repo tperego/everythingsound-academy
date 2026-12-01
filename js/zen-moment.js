@@ -2,9 +2,9 @@
 // for the module when that lesson completes it, or for the whole course when it was the last one.
 // The lines are zen-lesson-NN, zen-module-N and zen-course in zen-lines.js.
 
-import { COURSE, courseLessons, lessonNeighbours, lessonProgress } from './course.js?v=202612011507';
-import { h } from './util.js?v=202612011507';
-import { MASTER_SVG, WORDS, preload, setVoiceOn, speak, voiceOn } from './zen-voice.js?v=202612011507';
+import { COURSE, courseLessons, lessonNeighbours, lessonProgress } from './course.js?v=202612011528';
+import { h } from './util.js?v=202612011528';
+import { MASTER_SVG, WORDS, preload, setVoiceOn, speak, voiceOn } from './zen-voice.js?v=202612011528';
 
 const finished = (l) => lessonProgress(l).done >= l.exercises.length;
 
