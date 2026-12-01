@@ -32,10 +32,18 @@ export const PLANS = {
   },
 };
 
+// How members pay. 'invoice': a student taps "Ask to join", which sends Dr Tommaso a private message with
+// their email; he emails them an invoice from his bank each month and starts or ends the membership on the
+// Students page. 'link': the button opens LINKS.join (a payment page, e.g. Stripe) and LINKS.manage cancels.
+export const PAY_BY = 'link';
+
 export const LINKS = {
-  join: '',          // Stripe Payment Link for the £29 monthly subscription
-  manage: '',        // Stripe customer portal: change card or cancel
+  join: 'https://buy.stripe.com/7sY9AMd3D0WgaNl6ivbo400',           // Stripe Payment Link: £29 a month
+  manage: 'https://billing.stripe.com/p/login/7sY9AMd3D0WgaNl6ivbo400', // Stripe customer portal: change card or cancel
 };
+
+/** The start of the private message a student sends to ask for a membership (PAY_BY 'invoice'). */
+export const JOIN_ASK = 'Membership request:';
 
 /** 'member' and 'class' get the member perks; 'teacher' has no limits. */
 export const hasMemberPerks = (plan) => plan === 'member' || plan === 'class' || plan === 'teacher';

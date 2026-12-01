@@ -1,8 +1,8 @@
 // The course: modules in order, each listing lesson ids from js/lessons.js.
 // Add your lessons to js/lessons.js, then list them here in the order students should take them.
 
-import { LESSONS, findLesson } from './lessons.js?v=202611291125';
-import { store } from './util.js?v=202611291125';
+import { LESSONS, findLesson } from './lessons.js?v=202612011331';
+import { store } from './util.js?v=202612011331';
 
 export const COURSE = {
   id: 'music-theory',

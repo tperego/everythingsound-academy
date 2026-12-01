@@ -2,14 +2,14 @@
 // One wrong answer closes the gate: begin it again with new questions. Pass all four for 100 XP
 // and the Zen Theory Master badge. The questions come from the course's own quick-fire types (quiz.js).
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202611291125';
-import { QuizView, stopNotes } from './quiz.js?v=202611291125';
-import { Player } from './audio.js?v=202611291125';
-import { h, store, toast } from './util.js?v=202611291125';
-import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202611291125';
-import { summarise } from './game.js?v=202611291125';
-import { LINES } from './zen-lines.js?v=202611291125';
-import { MASTER_SVG, WORDS, hush, preload, ready, setVoiceOn, speak, voiceOn, voiceReady } from './zen-voice.js?v=202611291125';
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612011331';
+import { QuizView, stopNotes } from './quiz.js?v=202612011331';
+import { Player } from './audio.js?v=202612011331';
+import { h, store, toast } from './util.js?v=202612011331';
+import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612011331';
+import { summarise } from './game.js?v=202612011331';
+import { LINES } from './zen-lines.js?v=202612011331';
+import { MASTER_SVG, WORDS, hush, preload, ready, setVoiceOn, speak, voiceOn, voiceReady } from './zen-voice.js?v=202612011331';
 
 const $ = (s) => document.querySelector(s);
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];

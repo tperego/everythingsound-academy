@@ -3,9 +3,9 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, currentUser, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202611291125';
-import { LINKS, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202611291125';
-import { h, toast } from './util.js?v=202611291125';
+import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011331';
+import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011331';
+import { h, toast } from './util.js?v=202612011331';
 
 const $ = (s) => document.querySelector(s);
 const KIND = { group: 'Group session', private: 'Private session' };
@@ -18,6 +18,42 @@ function joinUrl(userId) {
   const u = new URL(LINKS.join);
   if (userId) u.searchParams.set('client_reference_id', userId); // so the payment can be matched to this account
   return u.href;
+}
+
+// ---------- Paying by invoice (PAY_BY 'invoice' in plans.js) ----------
+
+const byInvoice = PAY_BY === 'invoice';
+const fmtDay = (t) => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** When this student last asked to join (their private chat with the teacher), or null. */
+async function askedAt(userId) {
+  try {
+    const msgs = await chatFetch(dmChannel(userId), 50);
+    return [...msgs].reverse().find((m) => m.author_id === userId && !m.deleted && m.body.startsWith(JOIN_ASK))?.created_at || null;
+  } catch { return null; }
+}
+
+/** "Ask to join": sends the teacher a private message with this student's name and email, for the invoice. */
+function askBox(user, profile, asked) {
+  if (asked) {
+    return h('div', {},
+      h('button', { type: 'button', class: 'btn primary', disabled: true }, 'Request sent ✓'),
+      h('p', { class: 'muted small' }, `You asked on ${fmtDay(asked)}. Dr Tommaso will email your invoice to ${user.email}. Check your spam folder too.`));
+  }
+  const name = profile?.full_name || user.user_metadata?.full_name || 'A student';
+  const btn = h('button', { type: 'button', class: 'btn primary', onclick: async () => {
+    btn.disabled = true;
+    try {
+      await chatSend(dmChannel(user.id), `${JOIN_ASK} ${name} would like to become a member (${PLANS.member.price} ${PLANS.member.per}). Please send the invoice to ${user.email}.`);
+      toast('Request sent. Dr Tommaso will email you an invoice.');
+      await render();
+    } catch (err) {
+      btn.disabled = false;
+      toast(`Couldn’t send the request: ${err.message}`);
+    }
+  } }, `Ask to join · ${PLANS.member.price} ${PLANS.member.per}`);
+  return h('div', {}, btn,
+    h('p', { class: 'muted small' }, 'Dr Tommaso emails you an invoice with a link to pay online. Your membership starts once it’s paid, and a new invoice comes each month. Stop any time.'));
 }
 
 // ---------- Calendar file ----------
@@ -206,13 +242,18 @@ async function render() {
         h('p', { class: 'muted small' }, kind === 'teacher' ? 'No limits.' : `Feedback from Dr Tommaso: ${feedbackText(plan)}.`,
           kind === 'class' ? ' You joined with a class code, so the member perks are included.' : '',
           plan?.member_since ? ` Member since ${new Date(plan.member_since).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}.` : '')),
-      kind === 'member' && LINKS.manage ? h('a', { class: 'btn ghost', href: LINKS.manage, target: '_blank', rel: 'noopener' }, 'Manage or cancel') : ''));
+      kind !== 'member' ? ''
+        : byInvoice ? h('a', { class: 'btn ghost', href: `chat.html?dm=me&about=${encodeURIComponent('I’d like to cancel my membership.')}` }, 'Cancel: message Dr Tommaso')
+          : LINKS.manage ? h('a', { class: 'btn ghost', href: LINKS.manage, target: '_blank', rel: 'noopener' }, 'Manage or cancel') : ''));
   }
 
   // The two plans side by side.
   const join = joinUrl(user?.id);
+  const asked = byInvoice && user && kind === 'free' ? await askedAt(user.id) : null;
   const memberAction = kind === 'member' || kind === 'class' || kind === 'teacher'
     ? h('p', { class: 'muted small' }, kind === 'teacher' ? 'This is what students see.' : 'You have these perks.')
+    : byInvoice
+      ? (user ? askBox(user, profile, asked) : h('a', { class: 'btn primary', href: 'account.html?next=membership.html' }, 'Create an account first'))
     : join
       ? h('a', { class: 'btn primary', href: user ? join : 'account.html?next=membership.html' }, user ? `Become a member · ${PLANS.member.price} ${PLANS.member.per}` : 'Create an account first')
       : h('div', {}, h('button', { type: 'button', class: 'btn primary', disabled: true }, 'Opening soon'),
@@ -223,7 +264,18 @@ async function render() {
     card('member', kind === 'member' || kind === 'class', memberAction));
 
   // The teacher sees what still needs setting up.
-  if (kind === 'teacher' && (!LINKS.join || !LINKS.manage)) {
+  if (kind === 'teacher' && byInvoice) {
+    $('#plan-cards').after(h('section', { class: 'card warn-card' },
+      h('strong', {}, 'Teacher: members pay by invoice'),
+      h('p', { class: 'small' }, 'When a student taps “Ask to join”, you get a private message in Chat with their name and email. Send them an invoice from your bank; when it’s paid, tap Start membership on their page in Students.'),
+      h('p', { class: 'small' }, 'Send the next invoice each month. If someone asks to cancel (they message you from here) or stops paying, tap End membership.'),
+      h('a', { class: 'btn small', href: 'chat.html' }, 'Open Chat')));
+  } else if (kind === 'teacher' && LINKS.join && LINKS.manage) {
+    $('#plan-cards').after(h('section', { class: 'card warn-card' },
+      h('strong', {}, 'Teacher: members pay through Stripe'),
+      h('p', { class: 'small' }, 'When Stripe emails you about a new subscription, find the student by their email (or by the “Client reference ID” on the payment, which is their account ID) and tap Start membership on their page in Students.'),
+      h('p', { class: 'small' }, 'When someone cancels, Stripe emails you again: tap End membership once their paid month is over.')));
+  } else if (kind === 'teacher' && (!LINKS.join || !LINKS.manage)) {
     const missing = [!LINKS.join && 'how to pay (a Stripe Payment Link or standing order details)', !LINKS.manage && 'how to cancel (Stripe’s customer portal)'].filter(Boolean);
     $('#plan-cards').after(h('section', { class: 'card warn-card' },
       h('strong', {}, 'Teacher: still to set up'),
