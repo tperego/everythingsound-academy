@@ -1,15 +1,15 @@
 // Logic tests, run in the browser: open tests.html.
 
-import { runChecks } from './checks.js?v=202612011748';
-import { LESSONS } from './lessons.js?v=202612011748';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612011748';
-import { buildEvents, chordEvents, newProject, normalizeProject, removeOverlaps } from './project.js?v=202612011748';
-import { projectToAbc } from './staff.js?v=202612011748';
-import { makeSubmission, parseSubmission } from './submission.js?v=202612011748';
-import { bassForChordTone, chordInfo, keySignatureSf, relFor, scaleNames } from './theory.js?v=202612011748';
-import { pack, unpack } from './util.js?v=202612011748';
-import { makeQuestion } from './quiz.js?v=202612011748';
-import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612011748';
+import { runChecks } from './checks.js?v=202612022344';
+import { LESSONS } from './lessons.js?v=202612022344';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612022344';
+import { buildEvents, chordEvents, newProject, normalizeProject, rekey, removeOverlaps } from './project.js?v=202612022344';
+import { projectToAbc } from './staff.js?v=202612022344';
+import { makeSubmission, parseSubmission } from './submission.js?v=202612022344';
+import { bassForChordTone, chordInfo, keySignatureSf, midiForDegree, noteName, relFor, scaleNames } from './theory.js?v=202612022344';
+import { pack, unpack } from './util.js?v=202612022344';
+import { makeQuestion } from './quiz.js?v=202612022344';
+import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612022344';
 
 const results = [];
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -53,6 +53,31 @@ await test('chord numerals and symbols', () => {
   assertEq(r('C', 'major', 2, true).symbol, 'Dm7');
   assertEq(r('C', 'major', 7, true).roman, 'viiø7');
   assertEq(r('A', 'minor', 7, true).roman, 'vii°7');
+});
+
+await test('Sandbox key change keeps what is written (rekey)', async () => {
+  const p = newProject({ key: 'C', mode: 'major', bars: 4, progression: [1, 4, 5, 1],
+    melody: [{ start: 0, len: 2, deg: 2, oct: 0 }, { start: 2, len: 2, deg: 7, oct: 0, acc: -1 }] });
+  p.chords[3] = { deg: 5, seventh: true, bass: { deg: 7 } };
+  const sound = (q) => ({
+    chords: q.chords.map((c) => c && [chordInfo(q.key, q.mode, c).symbol]),
+    melody: q.melody.map((n) => [midiForDegree(q.key, q.mode, n.deg, n.oct, n.acc || 0), noteName(q.key, q.mode, n.deg, n.acc || 0)]),
+  });
+  const g = rekey(p, 'G', 'major');
+  assertEq(sound(g), sound(p));
+  // Kept chords keep exactly the names they had, and know their key.
+  assertEq(g.chords.map((c) => c && chordInfo('G', 'major', c).roman), p.chords.map((c) => c && chordInfo('C', 'major', c).roman));
+  assertEq(chordInfo('G', 'major', g.chords[3]).roman, 'V65');
+  assertEq(chordInfo('G', 'major', g.chords[4]).kept, 'C');
+  // Melody notes keep their degree names from C major (2 and ♭7), not G major's (5 and ♯4).
+  assertEq(g.melody.map((n) => n.was && [n.was.deg, n.was.acc || 0, n.was.key]), [[2, 0, 'C'], [7, -1, 'C']]);
+  assertEq(normalizeProject(g).melody[1].was, { deg: 7, acc: -1, key: 'C', mode: 'major' });
+  assertEq(rekey(g, 'C', 'major').melody.map((n) => n.was || null), [null, null]);
+  assertEq(normalizeProject(g).chords[4].mod, true);
+  const am = rekey(g, 'A', 'minor');
+  assertEq(sound(am).chords, sound(p).chords);
+  assertEq(rekey(am, 'C', 'major').chords, p.chords.map((c) => c && { ...c, ...(c.bass ? { bass: { deg: c.bass.deg, acc: 0 } } : {}) }));
+  assertEq(rekey(p, 'D', 'dorian'), null); // modes: the whole piece moves, as before
 });
 
 await test('chords from another key: secondary dominants, modulation, borrowed', async () => {

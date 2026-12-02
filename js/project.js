@@ -4,12 +4,14 @@
 //   v: 1, key: 'G', mode: 'major', bpm: 96, bars: 4,
 //   chords: [ {deg, seventh, bass?, rel?} | null, ... ]   // length bars*2; null = keep the previous chord
 //     rel = {shift, mode}: the chord is degree `deg` of another key, `shift` semitones above the tonic (modulation, V/V…)
-//   melody: [ {start, len, deg, oct, acc?}, ... ]  // start/len in 8th-note steps, deg 1..7, oct -1..1; acc 1 sharp, -1 flat
+//     mod: true = kept from before a key change (rekey), so it is named in its own key ("C: V")
+//   melody: [ {start, len, deg, oct, acc?, was?}, ... ]  // start/len in 8th-note steps, deg 1..7, oct -1..1; acc 1 sharp, -1 flat
+//     was = {deg, acc?, key, mode}: kept from before a key change, it keeps the name it had in that key
 //   mode: 'major', 'minor', 'harmonic-minor', 'dorian', 'major-pentatonic'… (see SCALES in theory.js)
 //   form: [ {start, len, label}, ... ]       // optional (Sandbox): lettered phrases in bars, e.g. {start: 0, len: 4, label: 'A'}
 // }
 
-import { KEY_OPTIONS, MODES, borrowsLeadingNote, chordInfo, chordVoicing, midiForDegree, pcOf } from './theory.js?v=202612011748';
+import { KEY_OPTIONS, MODES, bassOptions, bassPc, borrowsLeadingNote, chordInfo, chordKey, chordVoicing, midiForDegree, noteName, pcOf, relFor } from './theory.js?v=202612022344';
 
 export const STEPS_PER_BAR = 8;
 export const SLOTS_PER_BAR = 2;
@@ -55,6 +57,59 @@ export function changeMode(p, mode, key) {
   return normalizeProject({ ...p, mode, key, melody });
 }
 
+/**
+ * Sandbox: change the key from here on. What's already written keeps sounding the same: each chord stays in
+ * the key it was written in (it becomes a chord "from another key", labelled e.g. "C: IV"), bass notes keep
+ * their pitch, and melody notes keep their pitch, written with a ♯ or ♭ where the new key needs one.
+ * New chords and notes then belong to the new key. Major and minor only (returns null otherwise).
+ */
+export function rekey(p, key, mode = p.mode) {
+  const both = ['major', 'minor'];
+  if (!both.includes(p.mode) || !both.includes(mode)) return null;
+  const chords = p.chords.map((c) => {
+    if (!c) return c;
+    const own = chordKey(p.key, p.mode, c);
+    const { rel, bass, ...plain } = c;
+    const out = { ...plain };
+    const r = relFor(key, mode, own.key, own.mode);
+    // mod: written in that key before the key change, so it's labelled "C: V" rather than as a secondary dominant.
+    if (r) { out.rel = r; out.mod = true; }
+    if (bass) {
+      const pc = bassPc(p.key, p.mode, bass);
+      const b = bassOptions(key, mode).find((o) => o.pc === pc);
+      if (b) out.bass = { deg: b.deg, acc: b.acc || 0 };
+    }
+    return out;
+  });
+  const flatKey = /b/.test(key) || (mode === 'major' && key === 'F') || (mode === 'minor' && ['D', 'G', 'C', 'F'].includes(key));
+  const accs = [0, flatKey ? -1 : 1, flatKey ? 1 : -1];
+  const onGrid = (deg, oct) => MELODY_ROWS.some((r) => r.deg === deg && r.oct === oct);
+  // The new key's way of writing this pitch: a plain note if it can, keeping the note's letter (B♭ stays B♭, not A♯).
+  const spell = (midi, letter) => {
+    const found = [];
+    for (const acc of accs) {
+      for (let deg = 1; deg <= 7; deg++) {
+        for (let oct = -1; oct <= 1; oct++) {
+          if (midiForDegree(key, mode, deg, oct, acc) === midi && onGrid(deg, oct)) found.push({ deg, oct, ...(acc ? { acc } : {}) });
+        }
+      }
+    }
+    return found.find((f) => !f.acc) || found.find((f) => noteName(key, mode, f.deg, f.acc || 0)[0] === letter) || found[0] || null;
+  };
+  const melody = p.melody.map((n) => {
+    const midi = midiForDegree(p.key, p.mode, n.deg, n.oct, n.acc || 0);
+    const letter = noteName(p.key, p.mode, n.deg, n.acc || 0)[0];
+    // Out of the grid's range in the new key: the same note an octave up or down.
+    const at = spell(midi, letter) || spell(midi + 12, letter) || spell(midi - 12, letter);
+    if (!at) return null;
+    // was: the note's degree in the key it was written in, so it keeps its name (2 stays 2) after the change.
+    const was = n.was || { deg: n.deg, ...(n.acc ? { acc: n.acc } : {}), key: p.key, mode: p.mode };
+    const home = was.key === key && was.mode === mode;
+    return { start: n.start, len: n.len, ...at, ...(home ? {} : { was }) };
+  }).filter(Boolean);
+  return normalizeProject({ ...p, key, mode, chords, melody });
+}
+
 /** A key for a new scale: the same tonic when that scale offers it (C# for Db if needed). */
 export function keyForMode(key, mode) {
   const opts = KEY_OPTIONS[mode];
@@ -87,6 +142,10 @@ const clampInt = (v, lo, hi, dflt) => {
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt;
 };
 
+// A melody note kept from before a key change (rekey): its degree in the key it was written in.
+const validWas = (w) => w && typeof w === 'object' && ['major', 'minor'].includes(w.mode) && KEY_OPTIONS[w.mode].includes(w.key)
+  && Number.isInteger(w.deg) && w.deg >= 1 && w.deg <= 7 && [undefined, 0, 1, -1].includes(w.acc);
+
 /** Validate and repair a project (projects can arrive from links and files, so never trust them). */
 export function normalizeProject(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
@@ -104,7 +163,10 @@ export function normalizeProject(raw) {
     // A chord from another key (see chordKey in theory.js).
     if (c.rel && ['major', 'minor'].includes(c.rel.mode)) {
       const shift = clampInt(c.rel.shift, 0, 11, 0);
-      if (shift || c.rel.mode !== mode) out.rel = { shift, mode: c.rel.mode };
+      if (shift || c.rel.mode !== mode) {
+        out.rel = { shift, mode: c.rel.mode };
+        if (c.mod) out.mod = true; // kept from before a key change (rekey)
+      }
     }
     const bd = clampInt(c.bass?.deg, 1, 7, null);
     if (bd) out.bass = { deg: bd, acc: clampInt(c.bass.acc, -1, 1, 0) };
@@ -118,6 +180,7 @@ export function normalizeProject(raw) {
       deg: clampInt(n?.deg, 1, 7, 0),
       oct: clampInt(n?.oct, -1, 1, 0),
       ...(n?.acc === 1 || n?.acc === -1 ? { acc: n.acc } : {}),
+      ...(validWas(n?.was) ? { was: { deg: n.was.deg, ...(n.was.acc ? { acc: n.was.acc } : {}), key: n.was.key, mode: n.was.mode } } : {}),
     }))
     .filter((n) => n.start >= 0 && n.deg > 0 && rowIndexOf(n.deg, n.oct, n.acc, mode) >= 0)
     .map((n) => ({ ...n, len: Math.min(n.len, steps - n.start) }))

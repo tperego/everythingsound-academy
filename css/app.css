@@ -266,6 +266,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 /* A chord from another key (Sandbox): striped, so a modulation or borrowed chord stands out. */
 .chord-block.foreign, .chord-btn.foreign { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.22) 0 6px, transparent 6px 12px); outline: 2px dashed rgba(0,0,0,0.35); outline-offset: -3px; }
 .chord-block.foreign .roman { font-size: 0.8rem; }
+/* Sandbox key change: chords kept from an earlier key look as they did; a badge marks where each key starts. */
+.chord-block .key-badge { display: inline-block; vertical-align: 2px; margin-left: 6px; padding: 0 6px; border-radius: 999px;
+  font: 800 0.62rem/14px system-ui, sans-serif; background: rgba(255,255,255,0.92); color: #1f1b16; }
 .other-keys { display: grid; gap: 6px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 12px; }
 .other-keys select { max-width: 100%; }
 .other-keys .btn.foreign b { font-family: Georgia, "Times New Roman", serif; }

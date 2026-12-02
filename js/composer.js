@@ -1,8 +1,8 @@
 // The composer grid: a chord lane (half-bar slots) and a scale-degree melody grid (8th-note steps).
 
-import { SLOTS_PER_BAR, STEPS_PER_BAR, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202612011748';
-import { FUNCTION_NAMES, KEY_OPTIONS, SCALES, bassForChordTone, bassOptions, chordInfo, chordKey, chordVoicing, degreeLabel, keyText, midiForDegree, noteName, relFor } from './theory.js?v=202612011748';
-import { h, store } from './util.js?v=202612011748';
+import { SLOTS_PER_BAR, STEPS_PER_BAR, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202612022344';
+import { FUNCTION_NAMES, SCALES, bassForChordTone, bassOptions, chordInfo, chordVoicing, degreeLabel, keyShort, keyText, midiForDegree, noteName } from './theory.js?v=202612022344';
+import { h, store } from './util.js?v=202612022344';
 
 const ROW_H = 22;
 // Letters offered on the Form lane (any of A–H can also be typed, ' adds a prime).
@@ -28,7 +28,6 @@ export class Composer {
     this.lock = {};
     this.selected = 0;
     this.seventh = false;
-    this.fromRel = null; // Sandbox: the palette offers the chords of another key ({shift, mode}), null = the piece's key
     this.pending = null;
     root.classList.add('composer');
   }
@@ -191,13 +190,20 @@ export class Composer {
         'aria-label': `Bar ${Math.floor(s / 2) + 1}, beat ${(s % 2) * 2 + 1}`,
       }));
     }
+    // A key badge where the key changes: on the first chord kept from an earlier key, and where the piece's key takes over.
+    const home = keyShort(p.key, p.mode);
+    let lastKey = home;
     for (const ev of events) {
       const info = chordInfo(p.key, p.mode, ev.chord);
+      const k = info.kept || (info.from ? lastKey : home);
+      const badge = k !== lastKey ? h('span', { class: 'key-badge', title: 'From here, the chords belong to this key' },
+        info.kept ? keyText(info.from.key, info.from.mode) : keyText(p.key, p.mode)) : '';
+      lastKey = k;
       lane.push(h('div', {
-        class: `chord-block fn-${info.func}${info.from ? ' foreign' : ''}`,
+        class: `chord-block fn-${info.func}${info.kept ? ' kept' : info.from ? ' foreign' : ''}`,
         style: { left: pct(ev.start * 2), width: pct(ev.len * 2) },
         title: `${info.roman} · ${info.symbol} · ${FUNCTION_NAMES[info.func]}${info.from ? ` in ${keyText(info.from.key, info.from.mode)}` : ''}`,
-      }, h('span', { class: 'roman' }, info.roman), h('span', { class: 'sym' }, info.symbol)));
+      }, h('span', { class: 'roman' }, info.roman, badge), h('span', { class: 'sym' }, info.symbol)));
     }
     lane.push(this.chordPlayhead);
     this.chordLane.replaceChildren(...lane);
@@ -231,11 +237,13 @@ export class Composer {
     this.noteLayer.replaceChildren(
       ...notes.map((n) => {
         const row = rowOf(n);
+        // A note kept from before a key change shows the name it had in its own key.
+        const l = n.was || n;
         return h('div', {
-          class: `note deg-${n.deg}${n.acc ? ' raised' : ''}${n.acc === -1 ? ' flat' : ''}${n === this.pending ? ' pending' : ''}`,
+          class: `note deg-${l.deg}${l.acc ? ' raised' : ''}${l.acc === -1 ? ' flat' : ''}${n.was ? ' kept' : ''}${n === this.pending ? ' pending' : ''}`,
           style: { left: pct(n.start), width: pct(n.len), top: `${row * ROW_H + 2}px`, height: `${ROW_H - 4}px` },
-          title: `Degree ${degreeLabel(n.deg, n.acc)} · ${noteName(p.key, p.mode, n.deg, n.acc)}`,
-        }, n.len >= 1 ? degreeLabel(n.deg, n.acc) : '');
+          title: `Degree ${degreeLabel(l.deg, l.acc)}${n.was ? ` in ${keyText(n.was.key, n.was.mode)}` : ''} · ${noteName(p.key, p.mode, n.deg, n.acc)}`,
+        }, n.len >= 1 ? degreeLabel(l.deg, l.acc) : '');
       }),
     );
 
@@ -258,9 +266,8 @@ export class Composer {
       return;
     }
     const buttons = [];
-    const rel = this.letters ? this.fromRel : null;
     for (let deg = 1; deg <= 7; deg++) {
-      const info = chordInfo(p.key, p.mode, { deg, seventh: this.seventh, ...(rel ? { rel } : {}) });
+      const info = chordInfo(p.key, p.mode, { deg, seventh: this.seventh });
       buttons.push(h('button', {
         class: `chord-btn fn-${info.func}${info.from ? ' foreign' : ''}`,
         type: 'button',
@@ -311,49 +318,11 @@ export class Composer {
   }
 
   /**
-   * Sandbox: take chords from another key without changing the piece's key, to modulate or borrow a chord,
-   * plus one-click secondary dominants (V7 of ii, iii, IV, V, vi).
+   * Sandbox: one-click secondary dominants (V7 of ii, iii, IV, V, vi). To modulate, pick the new key in the
+   * Key menu: chords already written stay in their own key (rekey in project.js).
    */
   otherKeyPalette() {
     const p = this.project;
-    const cur = this.fromRel ? chordKey(p.key, p.mode, { rel: this.fromRel }) : { key: p.key, mode: p.mode };
-    const opts = [{ rel: null, label: `This piece’s key (${keyText(p.key, p.mode)})` }];
-    const seen = new Set([`0 ${p.mode}`]);
-    const add = (toKey, toMode, why, list) => {
-      const r = relFor(p.key, p.mode, toKey, toMode);
-      const id = r ? `${r.shift} ${r.mode}` : `0 ${p.mode}`;
-      if (seen.has(id)) return;
-      seen.add(id);
-      list.push({ rel: r, label: `${keyText(toKey, toMode)}${why ? ` · ${why}` : ''}` });
-    };
-    // Closely related keys: the key of each major or minor chord in the piece, and the parallel key.
-    const related = [];
-    for (let d = 2; d <= 7; d++) {
-      const info = chordInfo(p.key, p.mode, { deg: d });
-      if (info.quality !== 'maj' && info.quality !== 'min') continue;
-      const m = info.quality === 'maj' ? 'major' : 'minor';
-      const k = KEY_OPTIONS[m].find((x) => chordInfo(x, m, { deg: 1 }).pcs[0] === info.pcs[0]);
-      if (k) add(k, m, `key of ${info.baseRoman}`, related);
-    }
-    const par = SCALES[p.mode]?.minor ? 'major' : 'minor';
-    const pk = KEY_OPTIONS[par].find((x) => chordInfo(x, par, { deg: 1 }).pcs[0] === chordInfo(p.key, p.mode, { deg: 1 }).pcs[0]);
-    if (pk) add(pk, par, 'parallel key (borrowed chords)', related);
-    const all = [];
-    for (const m of ['major', 'minor']) for (const k of KEY_OPTIONS[m]) add(k, m, '', all);
-    const value = (r) => (r ? `${r.shift} ${r.mode}` : '');
-    const sel = h('select', {
-      'aria-label': 'Chords from another key',
-      onchange: (e) => {
-        const [shift, mode] = e.target.value.split(' ');
-        this.fromRel = e.target.value ? { shift: Number(shift), mode } : null;
-        this.renderPalette();
-      },
-    },
-    h('option', { value: '', selected: !this.fromRel }, opts[0].label),
-    h('optgroup', { label: 'Closely related keys' }, related.map((o) => h('option', { value: value(o.rel), selected: value(o.rel) === value(this.fromRel) }, o.label))),
-    h('optgroup', { label: 'Any key' }, all.map((o) => h('option', { value: value(o.rel), selected: value(o.rel) === value(this.fromRel) }, o.label))));
-
-    // Secondary dominants: V7 of each major or minor chord of the piece.
     const sec = [];
     for (let d = 2; d <= 7; d++) {
       const target = chordInfo(p.key, p.mode, { deg: d });
@@ -368,12 +337,9 @@ export class Composer {
       }, h('b', {}, info.roman), ` ${info.symbol}`));
     }
     return h('div', { class: 'other-keys' },
-      h('div', { class: 'palette-row small' },
-        h('span', { class: 'tb-label' }, 'Chords from'), sel,
-        h('span', { class: 'hint' }, this.fromRel
-          ? `The buttons below are the chords of ${keyText(cur.key, cur.mode)}. The piece stays in ${keyText(p.key, p.mode)}: chords you already placed don’t change. For melody notes outside the key, use the ♯ and ♭ pens.`
-          : 'Modulate or borrow a chord: pick another key here. The chords you already placed stay as they are.')),
-      sec.length ? h('div', { class: 'palette-row small' }, h('span', { class: 'tb-label' }, 'Secondary dominants'), ...sec) : '');
+      sec.length ? h('div', { class: 'palette-row small' }, h('span', { class: 'tb-label' }, 'Secondary dominants'), ...sec) : '',
+      ['major', 'minor'].includes(p.mode) ? h('p', { class: 'hint small' },
+        'Changing key partway? Pick the new key in the Key menu. Chords and notes you’ve already written stay as they are.') : '');
   }
 
   /** Mark the bar playback starts from (0 = the beginning). */
@@ -533,8 +499,6 @@ export class Composer {
     this.selected = this.slotAt(e);
     const c = this.project.chords[this.selected];
     if (c) this.previewChord(c);
-    // Sandbox: the palette follows the key of the chord you click, so a modulated passage is easy to carry on.
-    if (c && this.letters) this.fromRel = c.rel || null;
     this.renderLayers();
     this.chordLane.focus({ preventScroll: true });
   }
@@ -566,8 +530,7 @@ export class Composer {
   }
 
   assign(deg) {
-    const rel = this.letters ? this.fromRel : null;
-    this.assignChord({ deg, seventh: this.seventh, ...(rel ? { rel } : {}) });
+    this.assignChord({ deg, seventh: this.seventh });
   }
 
   assignChord(chord) {
@@ -629,7 +592,7 @@ export class Composer {
 
   onMelodyUp() {
     if (!this.pending) return;
-    this.project.melody = previewMerge(this.project.melody, this.pending).map((n) => ({ start: n.start, len: n.len, deg: n.deg, oct: n.oct, ...(n.acc ? { acc: n.acc } : {}) }));
+    this.project.melody = previewMerge(this.project.melody, this.pending).map((n) => ({ start: n.start, len: n.len, deg: n.deg, oct: n.oct, ...(n.acc ? { acc: n.acc } : {}), ...(n.was ? { was: n.was } : {}) }));
     this.pending = null;
     this.emit();
   }

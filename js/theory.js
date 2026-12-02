@@ -218,9 +218,20 @@ function foreignChordInfo(key, mode, chord) {
     const fits = (target.quality === 'maj') === (own.mode === 'major') && target.quality !== 'dim';
     roman = fits ? `${info.roman}/${target.baseRoman}` : null;
   }
+  // Kept from before a key change: exactly the name it had ("V"), plus the key it belongs to (kept: "C").
+  if (chord.mod) {
+    const out = { ...info, from: own, kept: keyShort(own.key, own.mode) };
+    return bass ? withBass(out, own.key, own.mode, ownBass(key, mode, own, bass)) : out;
+  }
   if (!roman) roman = `${keyShort(own.key, own.mode)}: ${info.roman}`;
   const out = { ...info, roman, baseRoman: `${keyShort(own.key, own.mode)}:${info.baseRoman}`, from: own };
   return bass ? withBass(out, key, mode, bass) : out;
+}
+
+/** A kept chord's bass (stored as a degree of the piece's key) as a degree of the chord's own key, so G7/B stays V65. */
+function ownBass(key, mode, own, bass) {
+  const pc = bassPc(key, mode, bass);
+  return bassOptions(own.key, own.mode).find((o) => o.pc === pc) || bass;
 }
 
 // ---------- Bass notes: inversions and slash chords ----------

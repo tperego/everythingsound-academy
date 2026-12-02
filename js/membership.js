@@ -3,9 +3,9 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, paidPending, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612011748';
-import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612011748';
-import { h, toast } from './util.js?v=202612011748';
+import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, paidPending, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612022344';
+import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612022344';
+import { h, toast } from './util.js?v=202612022344';
 
 const $ = (s) => document.querySelector(s);
 const PAID_KEY = 'esa-paid-at'; // when this device came back from Stripe's checkout
