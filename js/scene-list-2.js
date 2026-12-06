@@ -1957,4 +1957,6 @@ const SCENES = [
 ];
 
 export { SCENES };
+// For the Zen Master's Christmas duet (scene-zen.js), which plays the same chorus and chords.
+export { JINGLE, JINGLE_CHORDS, L as LOW, seq };
 SCENES.forEach((s) => { s.id = `d${s.day}-${s.slot.toLowerCase()}`; });
