@@ -1,15 +1,15 @@
 // Logic tests, run in the browser: open tests.html.
 
-import { runChecks } from './checks.js?v=202612022344';
-import { LESSONS } from './lessons.js?v=202612022344';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612022344';
-import { buildEvents, chordEvents, newProject, normalizeProject, rekey, removeOverlaps } from './project.js?v=202612022344';
-import { projectToAbc } from './staff.js?v=202612022344';
-import { makeSubmission, parseSubmission } from './submission.js?v=202612022344';
-import { bassForChordTone, chordInfo, keySignatureSf, midiForDegree, noteName, relFor, scaleNames } from './theory.js?v=202612022344';
-import { pack, unpack } from './util.js?v=202612022344';
-import { makeQuestion } from './quiz.js?v=202612022344';
-import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612022344';
+import { runChecks } from './checks.js?v=202612061257';
+import { LESSONS } from './lessons.js?v=202612061257';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612061257';
+import { buildEvents, chordEvents, newProject, normalizeProject, rekey, removeOverlaps } from './project.js?v=202612061257';
+import { projectToAbc } from './staff.js?v=202612061257';
+import { makeSubmission, parseSubmission } from './submission.js?v=202612061257';
+import { bassForChordTone, chordInfo, keySignatureSf, midiForDegree, noteName, relFor, scaleNames } from './theory.js?v=202612061257';
+import { pack, unpack } from './util.js?v=202612061257';
+import { makeQuestion } from './quiz.js?v=202612061257';
+import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612061257';
 
 const results = [];
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);

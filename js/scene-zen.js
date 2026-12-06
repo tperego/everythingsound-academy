@@ -3,7 +3,7 @@
 // His words are in zen-lines.js (zen-duet-… and a few of his course lines); make their recordings with
 // tools/zen-voices.py. Each scene lists the lines it uses so the page downloads them first.
 
-import { JINGLE, JINGLE_CHORDS, LOW, seq } from './scene-list-2.js?v=202612022344';
+import { JINGLE, JINGLE_CHORDS, LOW, seq } from './scene-list-2.js?v=202612061257';
 
 const C = ['C3', 'C4', 'E4', 'G4'];
 const G = ['G2', 'B3', 'D4', 'G4'];

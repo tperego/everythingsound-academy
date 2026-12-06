@@ -11,7 +11,7 @@
 //   form: [ {start, len, label}, ... ]       // optional (Sandbox): lettered phrases in bars, e.g. {start: 0, len: 4, label: 'A'}
 // }
 
-import { KEY_OPTIONS, MODES, bassOptions, bassPc, borrowsLeadingNote, chordInfo, chordKey, chordVoicing, midiForDegree, noteName, pcOf, relFor } from './theory.js?v=202612022344';
+import { KEY_OPTIONS, MODES, bassOptions, bassPc, borrowsLeadingNote, chordInfo, chordKey, chordVoicing, midiForDegree, noteName, pcOf, relFor } from './theory.js?v=202612061257';
 
 export const STEPS_PER_BAR = 8;
 export const SLOTS_PER_BAR = 2;
