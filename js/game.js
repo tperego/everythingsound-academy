@@ -1,8 +1,8 @@
 // Gamification: levels, streaks and badges, worked out from the student's XP events.
 // XP itself is decided by the database (supabase/game.sql); this file only reads and shows it.
 
-import { COURSE } from './course.js?v=202612061257';
-import { h } from './util.js?v=202612061257';
+import { COURSE } from './course.js?v=202612200744';
+import { h } from './util.js?v=202612200744';
 
 export const LEVELS = [
   { xp: 0, name: 'Listener' },

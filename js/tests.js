@@ -1,15 +1,15 @@
 // Logic tests, run in the browser: open tests.html.
 
-import { runChecks } from './checks.js?v=202612061257';
-import { LESSONS } from './lessons.js?v=202612061257';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612061257';
-import { buildEvents, chordEvents, newProject, normalizeProject, rekey, removeOverlaps } from './project.js?v=202612061257';
-import { projectToAbc } from './staff.js?v=202612061257';
-import { makeSubmission, parseSubmission } from './submission.js?v=202612061257';
-import { bassForChordTone, chordInfo, keySignatureSf, midiForDegree, noteName, relFor, scaleNames } from './theory.js?v=202612061257';
-import { pack, unpack } from './util.js?v=202612061257';
-import { makeQuestion } from './quiz.js?v=202612061257';
-import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612061257';
+import { runChecks } from './checks.js?v=202612200744';
+import { LESSONS } from './lessons.js?v=202612200744';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612200744';
+import { buildEvents, chordEvents, newProject, normalizeProject, rekey, removeOverlaps } from './project.js?v=202612200744';
+import { projectToAbc } from './staff.js?v=202612200744';
+import { makeSubmission, parseSubmission } from './submission.js?v=202612200744';
+import { bassForChordTone, chordInfo, keySignatureSf, midiForDegree, noteName, relFor, scaleNames } from './theory.js?v=202612200744';
+import { pack, unpack } from './util.js?v=202612200744';
+import { makeQuestion } from './quiz.js?v=202612200744';
+import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612200744';
 
 const results = [];
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -554,6 +554,31 @@ await test('Scales and modes, and sharp or flat notes anywhere', async () => {
   assertEq(mixo.melody.map((x) => x.acc || 0), [1, 0, 0], 'C major ♭7 is plain 7 in C Mixolydian');
   assertEq(keyForMode('Db', 'dorian'), KEY_OPTIONS.dorian.find((k) => ['Db', 'C#'].includes(k)), 'same tonic pitch');
   assertEq(normalizeProject({ key: 'D', mode: 'nonsense' }).mode, 'major', 'unknown scale');
+});
+
+await test('Visit counter: where a visit came from, page names and totals', async () => {
+  const { pageItem, sourceOf } = await import('./visits.js');
+  const { tally } = await import('./visits-page.js');
+  assertEq(sourceOf(''), 'direct');
+  assertEq(sourceOf('https://everythingsoundacademy.com/'), 'inside', 'from the landing page');
+  assertEq(sourceOf('https://www.tiktok.com/'), 'tiktok');
+  assertEq(sourceOf('', 'Mozilla/5.0 (iPhone) musical_ly_37 BytedanceWebview'), 'tiktok', 'the TikTok app hides the address');
+  assertEq(sourceOf('', 'Mozilla/5.0 (iPhone) Instagram 350.0'), 'instagram');
+  assertEq(sourceOf('https://l.instagram.com/'), 'instagram');
+  assertEq(sourceOf('https://www.google.co.uk/'), 'search');
+  assertEq(sourceOf('https://moodle.example.ac.uk/'), 'university');
+  assertEq(sourceOf('https://nottiktok.com/'), 'other', 'only the real site');
+  assertEq(pageItem('/'), 'course');
+  assertEq(pageItem('/lesson.html', '?lesson=mt-01-pitch&ex=x'), 'lesson-mt-01-pitch');
+  assertEq(pageItem('/students.html'), '', 'teacher pages are not counted');
+  for (const l of LESSONS) assert(/^[a-z0-9-]{1,40}$/.test(pageItem('/lesson.html', `?lesson=${l.id}`)), `the database accepts ${l.id}`);
+  const row = (day, site, kind, item, source, n) => ({ day, site, kind, item, source, n });
+  const all = tally([row('2026-12-20', 'landing', 'visit', 'home', 'tiktok', 3), row('2026-12-21', 'landing', 'visit', 'home', 'direct', 1),
+    row('2026-12-20', 'landing', 'click', 'first-start-lesson-1', 'tiktok', 2), row('2026-12-20', 'theory', 'view', 'lesson-mt-01-pitch', 'inside', 2),
+    row('2026-12-20', 'theory', 'visit', 'course', 'university', 4), row('2026-12-20', 'theory', 'view', 'course', 'university', 4)]);
+  assertEq([all.landing, all.theory, all.starts, all.lessons], [4, 4, 2, 2]);
+  assertEq(all.sources, [['university', 4], ['tiktok', 3], ['direct', 1]], 'biggest first');
+  assertEq(all.days.get('2026-12-20'), 7);
 });
 
 const failed = results.filter((r) => !r.ok);

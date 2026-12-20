@@ -1,12 +1,12 @@
 // Teacher: every student's level, badges, streak, lesson progress and submissions.
 // The database only lets the teacher account read other students' rows (supabase/schema.sql, game.sql).
 
-import { chatDelete, classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612061257';
-import { courseLessons } from './course.js?v=202612061257';
-import { earnedBadges, journeyCard, summarise } from './game.js?v=202612061257';
-import { findExercise } from './lessons.js?v=202612061257';
-import { PLAN_LABEL } from './plans.js?v=202612061257';
-import { h, store, toast } from './util.js?v=202612061257';
+import { chatDelete, classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612200744';
+import { courseLessons } from './course.js?v=202612200744';
+import { earnedBadges, journeyCard, summarise } from './game.js?v=202612200744';
+import { findExercise } from './lessons.js?v=202612200744';
+import { PLAN_LABEL } from './plans.js?v=202612200744';
+import { h, store, toast } from './util.js?v=202612200744';
 
 const listEl = document.getElementById('student-list');
 const detailEl = document.getElementById('detail');
@@ -116,6 +116,7 @@ function renderList() {
     h('div', { class: 'row wrap' },
       h('button', { type: 'button', class: 'btn small', onclick: load }, '↻ Refresh'),
       h('button', { type: 'button', class: `btn small${mailing ? ' primary' : ''}`, onclick: showMailing }, '📧 Mailing list'),
+      h('a', { class: 'btn small ghost', href: 'visits.html' }, '📈 Visits and clicks'),
       h('a', { class: 'btn small ghost', href: 'membership.html#sessions' }, '📅 Sessions and membership')));
   if (filter) {
     search.focus();
