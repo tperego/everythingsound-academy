@@ -8,10 +8,12 @@
 //   melody: [ {start, len, deg, oct, acc?, was?}, ... ]  // start/len in 8th-note steps, deg 1..7, oct -1..1; acc 1 sharp, -1 flat
 //     was = {deg, acc?, key, mode}: kept from before a key change, it keeps the name it had in that key
 //   mode: 'major', 'minor', 'harmonic-minor', 'dorian', 'major-pentatonic'… (see SCALES in theory.js)
+//   octaves: {grid, chords, bass}            // optional (Sandbox): octaves up or down from the usual place. grid = the part of the
+//     range shown to draw in. With it, melody notes may use oct -3..3
 //   form: [ {start, len, label}, ... ]       // optional (Sandbox): lettered phrases in bars, e.g. {start: 0, len: 4, label: 'A'}
 // }
 
-import { KEY_OPTIONS, MODES, bassOptions, bassPc, borrowsLeadingNote, chordInfo, chordKey, chordVoicing, midiForDegree, noteName, pcOf, relFor } from './theory.js?v=202612220950';
+import { KEY_OPTIONS, MODES, bassOptions, bassPc, borrowsLeadingNote, chordInfo, chordKey, chordVoicing, midiForDegree, noteName, pcOf, relFor } from './theory.js?v=202612221003';
 
 export const STEPS_PER_BAR = 8;
 export const SLOTS_PER_BAR = 2;
@@ -31,6 +33,23 @@ const MINOR_ROWS = MELODY_ROWS.flatMap((r) => (r.deg === 7 || r.deg === 6 ? [{ .
 /** The melody grid's rows, top to bottom, for a mode. */
 export function melodyRows(mode = 'major') {
   return borrowsLeadingNote(mode) ? MINOR_ROWS : MELODY_ROWS;
+}
+
+/** How far each octave setting goes: [lowest, highest]. */
+export const OCTAVE_RANGE = { grid: [-2, 2], melody: [-3, 3], chords: [-1, 2], bass: [-1, 2] };
+
+/** A chord's notes and bass where they sound: the usual voicing, moved by the piece's octave settings. */
+export function voiceChord(info, octaves) {
+  const v = chordVoicing(info);
+  return { chord: v.chord.map((m) => m + 12 * (octaves?.chords || 0)), bass: v.bass + 12 * (octaves?.bass || 0) };
+}
+
+/** Move the whole melody up (1) or down (-1) an octave, and the grid with it. Null when a note would go out of range. */
+export function moveMelody(p, by) {
+  const [lo, hi] = OCTAVE_RANGE.melody;
+  if (!p.melody.length || p.melody.some((n) => n.oct + by < lo || n.oct + by > hi)) return null;
+  const o = p.octaves || {};
+  return normalizeProject({ ...p, melody: p.melody.map((n) => ({ ...n, oct: n.oct + by })), octaves: { ...o, grid: (o.grid || 0) + by } });
 }
 
 export const sameRow = (r, n) => r.deg === n.deg && r.oct === n.oct && (r.acc || 0) === (n.acc || 0);
@@ -83,13 +102,14 @@ export function rekey(p, key, mode = p.mode) {
   });
   const flatKey = /b/.test(key) || (mode === 'major' && key === 'F') || (mode === 'minor' && ['D', 'G', 'C', 'F'].includes(key));
   const accs = [0, flatKey ? -1 : 1, flatKey ? 1 : -1];
-  const onGrid = (deg, oct) => MELODY_ROWS.some((r) => r.deg === deg && r.oct === oct);
+  const [low, high] = p.octaves ? OCTAVE_RANGE.melody : [-1, 1];
+  const onGrid = (deg, oct) => !!p.octaves || MELODY_ROWS.some((r) => r.deg === deg && r.oct === oct);
   // The new key's way of writing this pitch: a plain note if it can, keeping the note's letter (B♭ stays B♭, not A♯).
   const spell = (midi, letter) => {
     const found = [];
     for (const acc of accs) {
       for (let deg = 1; deg <= 7; deg++) {
-        for (let oct = -1; oct <= 1; oct++) {
+        for (let oct = low; oct <= high; oct++) {
           if (midiForDegree(key, mode, deg, oct, acc) === midi && onGrid(deg, oct)) found.push({ deg, oct, ...(acc ? { acc } : {}) });
         }
       }
@@ -172,20 +192,24 @@ export function normalizeProject(raw) {
     if (bd) out.bass = { deg: bd, acc: clampInt(c.bass.acc, -1, 1, 0) };
     return out;
   });
+  // Octave settings (Sandbox) open up the melody's range; without them it is the grid's own octave and a half.
+  const octaves = r.octaves && typeof r.octaves === 'object'
+    ? Object.fromEntries(['grid', 'chords', 'bass'].map((k) => [k, clampInt(r.octaves[k], ...OCTAVE_RANGE[k], 0)])) : null;
+  const [lowOct, highOct] = octaves ? OCTAVE_RANGE.melody : [-1, 1];
   const steps = bars * STEPS_PER_BAR;
   const melody = (Array.isArray(r.melody) ? r.melody : [])
     .map((n) => ({
       start: clampInt(n?.start, 0, steps - 1, -1),
       len: clampInt(n?.len, 1, steps, 1),
       deg: clampInt(n?.deg, 1, 7, 0),
-      oct: clampInt(n?.oct, -1, 1, 0),
+      oct: clampInt(n?.oct, lowOct, highOct, 0),
       ...(n?.acc === 1 || n?.acc === -1 ? { acc: n.acc } : {}),
       ...(validWas(n?.was) ? { was: { deg: n.was.deg, ...(n.was.acc ? { acc: n.was.acc } : {}), key: n.was.key, mode: n.was.mode } } : {}),
     }))
-    .filter((n) => n.start >= 0 && n.deg > 0 && rowIndexOf(n.deg, n.oct, n.acc, mode) >= 0)
+    .filter((n) => n.start >= 0 && n.deg > 0 && (octaves || rowIndexOf(n.deg, n.oct, n.acc, mode) >= 0))
     .map((n) => ({ ...n, len: Math.min(n.len, steps - n.start) }))
     .sort((a, b) => a.start - b.start);
-  const out = { v: 1, key, mode, bpm, bars, chords, melody: removeOverlaps(melody) };
+  const out = { v: 1, key, mode, bpm, bars, chords, melody: removeOverlaps(melody), ...(octaves ? { octaves } : {}) };
   const form = [];
   for (const f of (Array.isArray(r.form) ? r.form : [])
     .map((x) => ({ start: clampInt(x?.start, 0, bars - 1, -1), len: clampInt(x?.len, 1, bars, 0), label: x?.label }))
@@ -289,7 +313,7 @@ export function buildEvents(p) {
   const events = [];
   for (const ev of chordEvents(p)) {
     const info = chordInfo(p.key, p.mode, ev.chord);
-    const v = chordVoicing(info);
+    const v = voiceChord(info, p.octaves);
     events.push({ track: 'chords', pitches: v.chord, start: ev.start, dur: ev.len, vel: 0.55 });
     events.push({ track: 'bass', pitches: [v.bass], start: ev.start, dur: ev.len, vel: 0.7 });
   }

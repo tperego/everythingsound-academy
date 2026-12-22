@@ -1,7 +1,7 @@
 // Staff view: turns a project into ABC notation and renders it with abcjs (global `ABCJS`).
 
-import { chordEvents } from './project.js?v=202612220950';
-import { chordInfo, chordVoicing, keySignatureSf, midiForDegree, noteName, accidentalOffset, pcOf, signatureNames } from './theory.js?v=202612220950';
+import { voiceChord, chordEvents } from './project.js?v=202612221003';
+import { chordInfo, keySignatureSf, midiForDegree, noteName, accidentalOffset, pcOf, signatureNames } from './theory.js?v=202612221003';
 
 const ABC_ACC = { '-2': '__', '-1': '_', 0: '=', 1: '^', 2: '^^' };
 
@@ -39,7 +39,7 @@ const abcChord = (s) => `"${s.replace(/"/g, '')}"`;
 export function projectToAbc(p, title = '') {
   const events = chordEvents(p).map((ev) => {
     const info = chordInfo(p.key, p.mode, ev.chord);
-    const notes = chordVoicing(info).chord.map((m) => ({ m, name: info.names.find((n) => pcOf(n) === ((m % 12) + 12) % 12) }));
+    const notes = voiceChord(info, p.octaves).chord.map((m) => ({ m, name: info.names.find((n) => pcOf(n) === ((m % 12) + 12) % 12) }));
     return { step: ev.start * 2, end: (ev.start + ev.len) * 2, symbol: info.symbol, notes };
   });
   // The melody staff is left out when there is no melody but there are chords: the chord staff then carries the symbols.
@@ -85,6 +85,10 @@ export function projectToAbc(p, title = '') {
     }
     chordBars.push(ctoks.join(' '));
   }
+  // Parts moved to other octaves get the clef that fits them.
+  const mel = p.melody.map((n) => midiForDegree(p.key, p.mode, n.deg, n.oct, n.acc));
+  const melodyClef = p.octaves && mel.length && mel.reduce((a, b) => a + b, 0) / mel.length < 57 ? 'bass' : 'treble';
+  const chordClef = (p.octaves?.chords || 0) > 0 ? 'treble' : 'bass';
   const lines = [];
   const voices = [showMelody && ['1', melodyBars], showChords && ['2', chordBars]].filter(Boolean);
   for (let b = 0; b < p.bars; b += 4) {
@@ -96,8 +100,8 @@ export function projectToAbc(p, title = '') {
   }
   const key = p.mode === 'minor' ? `${p.key}m` : p.mode === 'major' ? p.key : MAJOR_FOR_SF[keySignatureSf(p.key, p.mode)] || 'C';
   const head = [`X:1`, title ? `T:${title.replace(/[\r\n]/g, ' ')}` : '', `M:4/4`, `L:1/8`, `Q:1/4=${p.bpm}`];
-  if (voices.length > 1) head.push('%%score {1 2}', 'V:1 clef=treble', 'V:2 clef=bass');
-  return [...head, `K:${key}${!showMelody ? ' clef=bass' : ''}`, ...lines].filter(Boolean).join('\n');
+  if (voices.length > 1) head.push('%%score {1 2}', `V:1 clef=${melodyClef}`, `V:2 clef=${chordClef}`);
+  return [...head, `K:${key}${(showMelody ? melodyClef : chordClef) === 'bass' ? ' clef=bass' : ''}`, ...lines].filter(Boolean).join('\n');
 }
 
 export function renderStaff(el, p, title = '') {

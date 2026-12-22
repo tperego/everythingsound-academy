@@ -1,8 +1,8 @@
 // The circle of fifths, as a wheel to press: major keys outside, each one's relative minor just inside it.
 // Used by the chord wheel's "Keys" face (js/composer.js) in the lessons and the Sandbox.
 
-import { KEY_OPTIONS, SCALES, accidentalOffset, keyShort, keyText, pcOf, signatureNames } from './theory.js?v=202612220950';
-import { h } from './util.js?v=202612220950';
+import { KEY_OPTIONS, SCALES, accidentalOffset, keyShort, keyText, pcOf, signatureNames } from './theory.js?v=202612221003';
+import { h } from './util.js?v=202612221003';
 
 /** Clockwise from the top: one more sharp at each step (or one flat fewer). [major, relative minor] */
 export const CIRCLE = [['C', 'A'], ['G', 'E'], ['D', 'B'], ['A', 'F#'], ['E', 'C#'], ['B', 'G#'], ['F#', 'Eb'], ['Db', 'Bb'], ['Ab', 'F'], ['Eb', 'C'], ['Bb', 'G'], ['F', 'D']];

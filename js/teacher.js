@@ -1,17 +1,17 @@
-import { keyText } from './theory.js?v=202612220950';
+import { keyText } from './theory.js?v=202612221003';
 // Teacher marking page: open submissions, listen, see checks and DAW analysis, score, send feedback link.
 
-import { runChecks } from './checks.js?v=202612220950';
-import { KIND_LABELS, findExercise } from './lessons.js?v=202612220950';
-import { analyseMidi, readMidi } from './midi.js?v=202612220950';
-import { renderChecks, renderMidiAnalysis } from './panels.js?v=202612220950';
-import { makeFeedback, parseAnswers, parseSubmission } from './submission.js?v=202612220950';
-import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, store, toast, unpack } from './util.js?v=202612220950';
-import { normalizeProject } from './project.js?v=202612220950';
-import { downloadAttachment, inbox, myProfile, renderAccountWidget, saveFeedback } from './auth.js?v=202612220950';
-import { Workspace } from './workspace.js?v=202612220950';
-import { Player } from './audio.js?v=202612220950';
-import { mountSoundButton } from './sound.js?v=202612220950';
+import { runChecks } from './checks.js?v=202612221003';
+import { KIND_LABELS, findExercise } from './lessons.js?v=202612221003';
+import { analyseMidi, readMidi } from './midi.js?v=202612221003';
+import { renderChecks, renderMidiAnalysis } from './panels.js?v=202612221003';
+import { makeFeedback, parseAnswers, parseSubmission } from './submission.js?v=202612221003';
+import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, store, toast, unpack } from './util.js?v=202612221003';
+import { normalizeProject } from './project.js?v=202612221003';
+import { downloadAttachment, inbox, myProfile, renderAccountWidget, saveFeedback } from './auth.js?v=202612221003';
+import { Workspace } from './workspace.js?v=202612221003';
+import { Player } from './audio.js?v=202612221003';
+import { mountSoundButton } from './sound.js?v=202612221003';
 
 mountSoundButton();
 

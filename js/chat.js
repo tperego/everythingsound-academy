@@ -4,11 +4,11 @@
 import {
   chatDelete, chatFetch, chatMarkRead, chatReads, chatRecent, chatSend, chatSubscribe, dmChannel,
   listStudents, myPlan, myProfile, renderAccountWidget, unreadByChannel,
-} from './auth.js?v=202612220950';
-import { COURSE } from './course.js?v=202612220950';
-import { hasMemberPerks } from './plans.js?v=202612220950';
-import { h, toast } from './util.js?v=202612220950';
-import { mountSoundButton } from './sound.js?v=202612220950';
+} from './auth.js?v=202612221003';
+import { COURSE } from './course.js?v=202612221003';
+import { hasMemberPerks } from './plans.js?v=202612221003';
+import { h, toast } from './util.js?v=202612221003';
+import { mountSoundButton } from './sound.js?v=202612221003';
 
 mountSoundButton();
 

@@ -1,9 +1,9 @@
 // Piano view: a keyboard showing the chord (left hand bass + right hand chord, with finger numbers)
 // and the melody note, following the playhead. Plus a chord sheet with a mini keyboard per chord.
 
-import { STEPS_PER_BAR, chordAtBeat, chordEvents } from './project.js?v=202612220950';
-import { bassName, chordInfo, chordVoicing, degreeLabel, midiForDegree, noteName as scaleNoteName, keyText } from './theory.js?v=202612220950';
-import { h } from './util.js?v=202612220950';
+import { STEPS_PER_BAR, buildEvents, chordAtBeat, chordEvents, voiceChord } from './project.js?v=202612221003';
+import { bassName, chordInfo, degreeLabel, midiForDegree, noteName as scaleNoteName, keyText } from './theory.js?v=202612221003';
+import { h } from './util.js?v=202612221003';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -25,8 +25,8 @@ function s(tag, attrs = {}, text = null) {
  * Right hand: triads 1-3-5 (root position and 2nd inversion), 1-2-5 (1st inversion); 7th chords 1-2-3-5.
  * Left hand: the bass note with finger 5.
  */
-export function chordHands(info, key, mode, chord) {
-  const v = chordVoicing(info);
+export function chordHands(info, key, mode, chord, octaves) {
+  const v = voiceChord(info, octaves);
   let fingers;
   if (v.chord.length >= 4) fingers = [1, 2, 3, 5];
   else if (info.inversion === 1) fingers = [1, 2, 5];
@@ -102,7 +102,7 @@ export class PianoView {
     let handsText = '';
     if (ev) {
       const info = chordInfo(p.key, p.mode, ev.chord);
-      const hands = chordHands(info, p.key, p.mode, ev.chord);
+      const hands = chordHands(info, p.key, p.mode, ev.chord, p.octaves);
       hands.lh.forEach((k) => addMark(marks, k.midi, 'lh', k.finger));
       hands.rh.forEach((k) => addMark(marks, k.midi, 'rh', k.finger));
       chordText = `${pretty(info.symbol)} · ${info.roman}`;
@@ -114,6 +114,10 @@ export class PianoView {
       addMark(marks, m, 'mel', null);
       melText = `Melody: ${spelled(scaleNoteName(p.key, p.mode, mel.deg, mel.acc), m)} (degree ${degreeLabel(mel.deg, mel.acc)})`;
     }
+    // Parts moved to other octaves: the keyboard grows to hold the whole piece.
+    const all = p.octaves ? buildEvents(p).flatMap((e) => e.pitches) : [];
+    const low = Math.floor(Math.min(36, ...all) / 12) * 12;
+    const high = 88 + 12 * Math.ceil(Math.max(0, ...all.map((m) => m - 88)) / 12);
     const bar = Math.floor(step / STEPS_PER_BAR) + 1;
     const beat = Math.floor((step % STEPS_PER_BAR) / 2) + 1;
     this.root.replaceChildren(
@@ -121,7 +125,7 @@ export class PianoView {
         h('strong', { class: 'piano-chord' }, chordText),
         h('span', { class: 'muted small' }, `Bar ${bar}, beat ${beat}`),
         h('span', { class: 'legend' }, h('span', { class: 'dot lh' }), 'Left hand ', h('span', { class: 'dot rh' }), 'Right hand ', h('span', { class: 'dot mel' }), 'Melody')),
-      h('div', { class: 'kbd-scroll' }, keyboardSvg({ low: 36, high: 88, marks, title: `${chordText}. ${handsText}. ${melText}` })),
+      h('div', { class: 'kbd-scroll' }, keyboardSvg({ low, high, marks, title: `${chordText}. ${handsText}. ${melText}` })),
       h('p', { class: 'muted small piano-hands' }, [handsText, melText].filter(Boolean).join(' · ') || 'Press Play, or click a chord in the grid, to see it on the keyboard.'),
     );
   }

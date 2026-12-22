@@ -2,17 +2,17 @@
 // One wrong answer closes the gate: begin it again with new questions. Pass all four for 100 XP
 // and the Zen Theory Master badge. The questions come from the course's own quick-fire types (quiz.js).
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612220950';
-import { QuizView, stopNotes } from './quiz.js?v=202612220950';
-import { Player } from './audio.js?v=202612220950';
-import { h, store, toast } from './util.js?v=202612220950';
-import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612220950';
-import { summarise } from './game.js?v=202612220950';
-import { markRings, ringsSvg } from './rings.js?v=202612220950';
-import { LINES } from './zen-lines.js?v=202612220950';
-import { WORDS, hush, preload, ready, setVoiceOn, speak, voiceOn, voiceReady } from './zen-voice.js?v=202612220950';
-import { mountSoundButton } from './sound.js?v=202612220950';
-import {} from './visits.js?v=202612220950'; // counts the visit, without cookies
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612221003';
+import { QuizView, stopNotes } from './quiz.js?v=202612221003';
+import { Player } from './audio.js?v=202612221003';
+import { h, store, toast } from './util.js?v=202612221003';
+import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612221003';
+import { summarise } from './game.js?v=202612221003';
+import { markRings, ringsSvg } from './rings.js?v=202612221003';
+import { LINES } from './zen-lines.js?v=202612221003';
+import { WORDS, hush, preload, ready, setVoiceOn, speak, voiceOn, voiceReady } from './zen-voice.js?v=202612221003';
+import { mountSoundButton } from './sound.js?v=202612221003';
+import {} from './visits.js?v=202612221003'; // counts the visit, without cookies
 
 mountSoundButton();
 

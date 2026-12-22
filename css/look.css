@@ -69,6 +69,7 @@
 
 /* ---------- The chord and key wheel: beside the grid (Sandbox) or below it (lessons) ---------- */
 .sandbox-page { max-width: 1400px; }
+.sandbox-main, .workspace, .workspace > * { min-width: 0; } /* the piano scrolls inside its box instead of widening the page */
 .sandbox-page > h1 { font-size: 2.1rem; letter-spacing: -0.02em; margin: 6px 0 0; }
 .sandbox-page .toolbar { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px 16px; margin: 12px 0 18px; }
 .with-wheel { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px 24px; align-items: start; }
@@ -103,6 +104,15 @@
 .key-open .tb-label { margin-right: 2px; }
 .with-wheel .palette-row > .tb-label { width: 88px; }
 .with-wheel .seg button:disabled { opacity: 0.45; cursor: not-allowed; }
+.octave-row { gap: 8px 18px; }
+.stepper { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; }
+.stepper .seg { align-items: stretch; }
+.stepper .seg button { min-width: 36px; min-height: 36px; font-weight: 700; }
+.stepper output { display: grid; place-items: center; min-width: 38px; padding: 0 8px; border-left: 1px solid var(--line); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stepper output + button { border-left: 1px solid var(--line); }
+.note-off { position: absolute; height: 5px; border-radius: 3px; pointer-events: none; }
+.note-off.up { top: 0; }
+.note-off.down { bottom: 0; }
 .with-wheel .bass-row .seg button.on { background: var(--ink); color: var(--bg); }
 .wheel-below { grid-template-areas: 'bars bars' 'wheel tools' 'wheel side'; grid-template-rows: auto auto 1fr; }
 .wheel-below .comp-scroll { grid-area: bars; }

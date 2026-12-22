@@ -1,7 +1,7 @@
 // Playback with Tone.js (global `Tone` from the CDN script), plus optional live MIDI out to a DAW.
 
-import { buildEvents } from './project.js?v=202612220950';
-import { Voice } from './sound.js?v=202612220950';
+import { buildEvents } from './project.js?v=202612221003';
+import { Voice } from './sound.js?v=202612221003';
 
 const MIDI_CHANNEL = { chords: 0, bass: 1, melody: 2 };
 

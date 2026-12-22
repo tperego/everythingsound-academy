@@ -2,7 +2,7 @@
 // The landing page has its own copy of this in index.html (repo everythingsound-site): keep the two alike.
 // Not counted: the teacher, reloads, going back, and the site running on this computer.
 
-import { myProfile } from './auth.js?v=202612220950';
+import { myProfile } from './auth.js?v=202612221003';
 
 const SEND_TO = 'https://joiozvkdjhgmgrlsbooy.supabase.co/rest/v1/rpc/count_site?apikey=sb_publishable_XA9xQHE9c_juWcnk2V7y5g_hTS0pIIb';
 const LIVE = 'theory.everythingsoundacademy.com';

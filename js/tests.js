@@ -1,15 +1,15 @@
 // Logic tests, run in the browser: open tests.html.
 
-import { runChecks } from './checks.js?v=202612220950';
-import { LESSONS } from './lessons.js?v=202612220950';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612220950';
-import { buildEvents, chordEvents, newProject, normalizeProject, rekey, removeOverlaps } from './project.js?v=202612220950';
-import { projectToAbc } from './staff.js?v=202612220950';
-import { makeSubmission, parseSubmission } from './submission.js?v=202612220950';
-import { bassForChordTone, chordInfo, keySignatureSf, midiForDegree, noteName, relFor, scaleNames } from './theory.js?v=202612220950';
-import { pack, unpack } from './util.js?v=202612220950';
-import { makeQuestion } from './quiz.js?v=202612220950';
-import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612220950';
+import { runChecks } from './checks.js?v=202612221003';
+import { LESSONS } from './lessons.js?v=202612221003';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612221003';
+import { buildEvents, chordEvents, newProject, normalizeProject, rekey, removeOverlaps } from './project.js?v=202612221003';
+import { projectToAbc } from './staff.js?v=202612221003';
+import { makeSubmission, parseSubmission } from './submission.js?v=202612221003';
+import { bassForChordTone, chordInfo, keySignatureSf, midiForDegree, noteName, relFor, scaleNames } from './theory.js?v=202612221003';
+import { pack, unpack } from './util.js?v=202612221003';
+import { makeQuestion } from './quiz.js?v=202612221003';
+import { earnedBadges, levelFor, streaks, summarise } from './game.js?v=202612221003';
 
 const results = [];
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -554,6 +554,28 @@ await test('Scales and modes, and sharp or flat notes anywhere', async () => {
   assertEq(mixo.melody.map((x) => x.acc || 0), [1, 0, 0], 'C major ♭7 is plain 7 in C Mixolydian');
   assertEq(keyForMode('Db', 'dorian'), KEY_OPTIONS.dorian.find((k) => ['Db', 'C#'].includes(k)), 'same tonic pitch');
   assertEq(normalizeProject({ key: 'D', mode: 'nonsense' }).mode, 'major', 'unknown scale');
+});
+
+await test('Octaves (Sandbox): the grid, the melody, the chords and the bass', async () => {
+  const { moveMelody, rekey, sliceProject } = await import('./project.js');
+  const pitches = (p, track) => buildEvents(p).filter((e) => e.track === track).map((e) => e.pitches).flat();
+  const raw = { key: 'C', mode: 'major', bars: 2, chords: [{ deg: 1 }], melody: [{ start: 0, len: 2, deg: 1, oct: 0 }, { start: 2, len: 2, deg: 5, oct: -1 }] };
+  const p = normalizeProject(raw);
+  assertEq(p.octaves, undefined, 'lessons and older pieces stay as they were');
+  assertEq([pitches(p, 'melody'), pitches(p, 'chords'), pitches(p, 'bass')], [[60, 55], [48, 52, 55], [36]]);
+  const q = normalizeProject({ ...raw, octaves: { grid: 1, chords: 1, bass: -1 } });
+  assertEq([pitches(q, 'melody'), pitches(q, 'chords'), pitches(q, 'bass')], [[60, 55], [60, 64, 67], [24]], 'the grid only changes what is shown');
+  const up = moveMelody(p, 1);
+  assertEq([pitches(up, 'melody'), up.octaves.grid], [[72, 67], 1], 'the grid follows the melody');
+  assertEq(pitches(moveMelody(up, -1), 'melody'), [60, 55], 'and back');
+  let top = p;
+  for (let i = 0; i < 9; i++) top = moveMelody(top, 1) || top;
+  assertEq(pitches(top, 'melody'), [96, 91], 'three octaves at most');
+  assertEq(moveMelody(normalizeProject({ bars: 1 }), 1), null, 'nothing to move');
+  assertEq(normalizeProject({ ...raw, octaves: { grid: 99, chords: 'x', bass: -9 } }).octaves, { grid: 2, chords: 0, bass: -1 }, 'repaired');
+  assertEq(pitches(rekey(top, 'G', 'major'), 'melody'), [96, 91], 'a key change keeps every pitch');
+  assertEq(sliceProject(q, 0, 1).octaves, q.octaves, 'playing from a bar keeps them');
+  assert(projectToAbc(q).includes('V:2 clef=treble') && projectToAbc(p).includes('V:2 clef=bass'), 'the chords get the clef that fits');
 });
 
 await test('Visit counter: where a visit came from, page names and totals', async () => {

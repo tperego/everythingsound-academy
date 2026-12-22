@@ -1,9 +1,9 @@
 // The composer grid: a chord lane (half-bar slots) and a scale-degree melody grid (8th-note steps).
 
-import { SLOTS_PER_BAR, STEPS_PER_BAR, chordAtBeat, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202612220950';
-import { FUNCTION_NAMES, SCALES, bassForChordTone, bassOptions, chordInfo, chordVoicing, degreeLabel, keyShort, keyText, midiForDegree, noteName } from './theory.js?v=202612220950';
-import { keyAt, keyWheel, parallelOf, placeOf, relativeText, signatureText } from './keys.js?v=202612220950';
-import { h, store } from './util.js?v=202612220950';
+import { OCTAVE_RANGE, SLOTS_PER_BAR, STEPS_PER_BAR, chordAtBeat, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, moveMelody, removeOverlaps, rowIndexOf, voiceChord } from './project.js?v=202612221003';
+import { FUNCTION_NAMES, SCALES, accidentalOffset, bassForChordTone, bassOptions, chordInfo, degreeLabel, keyShort, keyText, midiForDegree, noteName } from './theory.js?v=202612221003';
+import { keyAt, keyWheel, parallelOf, placeOf, relativeText, signatureText } from './keys.js?v=202612221003';
+import { h, store } from './util.js?v=202612221003';
 
 const ROW_H = 22;
 const ROW_H_ROOMY = 26; // with the chord wheel beside the grid (Sandbox)
@@ -69,7 +69,26 @@ export class Composer {
 
   /** Melody rows for the current mode (minor adds the raised 6th and 7th). */
   get rows() {
-    return melodyRows(this.project?.mode);
+    const rows = melodyRows(this.project?.mode);
+    const up = this.gridOctave;
+    return up ? rows.map((r) => ({ ...r, oct: r.oct + up })) : rows;
+  }
+
+  /** Sandbox: how many octaves above (or below) the usual place the grid is showing. */
+  get gridOctave() {
+    return this.project?.octaves?.grid || 0;
+  }
+
+  /** The row a note sits on in the octaves shown now, or -1 when it is above or below them. */
+  rowOf(n) {
+    return rowIndexOf(n.deg, n.oct - this.gridOctave, n.acc, this.project.mode);
+  }
+
+  /** A row's note with its octave, e.g. G4 (middle C is C4). */
+  pitchName(r) {
+    const p = this.project;
+    const name = noteName(p.key, p.mode, r.deg, r.acc);
+    return `${name}${Math.floor((midiForDegree(p.key, p.mode, r.deg, r.oct, r.acc) - accidentalOffset(name)) / 12) - 1}`;
   }
 
   build() {
@@ -179,7 +198,7 @@ export class Composer {
     const ROWS = this.rows;
     // The grid is built for a number of rows: rebuild it when the mode changes that number.
     if (this.melodyGrid.querySelectorAll('.row-stripe').length !== ROWS.length) { this.build(); return; }
-    const rowOf = (n) => rowIndexOf(n.deg, n.oct, n.acc, p.mode);
+    const rowOf = (n) => this.rowOf(n);
     // Pentatonic scales: the two degrees left out stay playable but faded.
     const outside = SCALES[p.mode]?.outside || [];
     this.melodyGrid.querySelectorAll('.row-stripe').forEach((el, i) => el.classList.toggle('outside', outside.includes(ROWS[i].deg) && !ROWS[i].acc));
@@ -188,7 +207,7 @@ export class Composer {
     this.rowLabels.replaceChildren(
       ...ROWS.map((r) =>
         h('div', { class: `row-label${r.deg === 1 ? ' tonic' : ''}${r.acc ? ' raised' : ''}${outside.includes(r.deg) && !r.acc ? ' outside' : ''}`, style: { height: `${this.rowH}px` }, title: r.acc ? (r.deg === 7 ? 'Raised 7th (leading note): the 3rd of V' : 'Raised 6th (melodic minor, going up to the raised 7th)') : outside.includes(r.deg) ? 'Not in the pentatonic scale: you can still use it' : null },
-          h('b', { class: `deg deg-${r.deg}` }, degreeLabel(r.deg, r.acc)), ' ', noteName(p.key, p.mode, r.deg, r.acc))),
+          h('b', { class: `deg deg-${r.deg}` }, degreeLabel(r.deg, r.acc)), ' ', this.letters && r.deg === 1 ? this.pitchName(r) : noteName(p.key, p.mode, r.deg, r.acc))),
     );
 
     // Chord lane: slots + chord blocks
@@ -251,6 +270,11 @@ export class Composer {
         const row = rowOf(n);
         // A note kept from before a key change shows the name it had in its own key.
         const l = n.was || n;
+        if (row < 0) {
+          // In an octave the grid isn't showing: a thin mark at that edge.
+          const up = n.oct >= this.rows[0].oct;
+          return h('div', { class: `note-off deg-${l.deg} ${up ? 'up' : 'down'}`, style: { left: pct(n.start), width: pct(n.len) }, title: `${this.pitchName(n)}: ${up ? 'above' : 'below'} the octaves shown` });
+        }
         return h('div', {
           class: `note deg-${l.deg}${l.acc ? ' raised' : ''}${l.acc === -1 ? ' flat' : ''}${n.was ? ' kept' : ''}${n === this.pending ? ' pending' : ''}`,
           style: { left: pct(n.start), width: pct(n.len), top: `${row * this.rowH + 2}px`, height: `${this.rowH - 4}px` },
@@ -273,6 +297,7 @@ export class Composer {
       this.palette.replaceChildren(
         formRow,
         penRow,
+        this.octavePalette(),
         note || (this.lock.chords && !this.readOnly ? h('p', { class: 'hint' }, 'The chords are given in this exercise. Write your melody over them.') : ''),
       );
       this.renderWheel();
@@ -309,6 +334,7 @@ export class Composer {
     this.palette.replaceChildren(
       formRow,
       penRow,
+      this.octavePalette(),
       note,
       bassRow,
       this.letters ? this.otherKeyPalette() : '',
@@ -400,7 +426,7 @@ export class Composer {
       if (fixed) this.look = key === p.key && mode === p.mode ? null : { key, mode };
       else if (key !== p.key || mode !== p.mode) this.onKey(key, mode);
       if (!this.player?.playing) {
-        const v = chordVoicing(chordInfo(key, mode, { deg: 1 }));
+        const v = voiceChord(chordInfo(key, mode, { deg: 1 }), p.octaves);
         this.player?.previewChord([v.bass, ...v.chord]);
       }
       if (fixed) this.renderWheel();
@@ -471,6 +497,50 @@ export class Composer {
         b(1, '♯ Sharp', 'The notes you draw next are sharpened'),
         b(-1, '♭ Flat', 'The notes you draw next are flattened')),
       this.pen ? h('span', { class: 'hint' }, `Drawing ${this.pen > 0 ? 'sharp' : 'flat'} notes: they show ${this.pen > 0 ? '♯' : '♭'} on the note. Switch back to Scale notes when you’re done.`) : '');
+  }
+
+  /** Sandbox: show higher or lower octaves to draw in, and move the melody, the chords or the bass by octaves. */
+  octavePalette() {
+    if (!this.letters || this.readOnly) return '';
+    const p = this.project;
+    const o = { grid: 0, chords: 0, bass: 0, ...p.octaves };
+    const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+    // next(by) gives the changed piece, or null when it can't go further.
+    const stepper = (id, label, value, title, next, after) => {
+      const btn = (by, sign, word) => {
+        const to = next(by);
+        return h('button', {
+          type: 'button', disabled: !to, 'data-oct': id + by, 'aria-label': `${label}: an octave ${word}`, title: `${title} An octave ${word}.`,
+          onclick: () => {
+            this.project = to;
+            this.emit();
+            const same = this.palette.querySelector(`[data-oct="${id}${by}"]`);
+            (same?.disabled ? this.palette.querySelector(`[data-oct="${id}${-by}"]`) : same)?.focus({ preventScroll: true }); // the row was redrawn
+            if (after && !this.player?.playing) after();
+          },
+        }, sign);
+      };
+      return h('div', { class: 'stepper', title }, h('span', {}, label),
+        h('div', { class: 'seg', role: 'group', 'aria-label': `${label}, octave` }, btn(-1, '−', 'down'), value ? h('output', {}, value) : '', btn(1, '+', 'up')));
+    };
+    const shift = (part) => (by) => {
+      const [lo, hi] = OCTAVE_RANGE[part];
+      const v = o[part] + by;
+      return v < lo || v > hi ? null : { ...p, octaves: { ...o, [part]: v } };
+    };
+    const play = () => {
+      const t = this.bassTarget();
+      this.previewChord((t != null && p.chords[t]) || { deg: 1 });
+    };
+    const rows = this.rows;
+    const off = p.melody.filter((n) => this.rowOf(n) < 0).length;
+    return h('div', { class: 'palette-row small octave-row' },
+      h('span', { class: 'tb-label' }, 'Octave'),
+      stepper('grid', 'Grid', `${this.pitchName(rows[rows.length - 1])}–${this.pitchName(rows[0])}`, 'Show higher or lower notes to draw. What you’ve written stays where it is.', shift('grid')),
+      stepper('melody', 'Move melody', '', 'Move every melody note.', (by) => moveMelody(p, by)),
+      stepper('chords', 'Chords', signed(o.chords), 'Move all the chords.', shift('chords'), play),
+      stepper('bass', 'Bass', signed(o.bass), 'Move the whole bass line.', shift('bass'), play),
+      off ? h('span', { class: 'hint' }, `${off} ${off === 1 ? 'note is' : 'notes are'} outside the octaves shown: see the thin marks at the edge of the grid.`) : '');
   }
 
   // ---------- Form lane: letters over bars ----------
@@ -658,7 +728,7 @@ export class Composer {
   }
 
   previewChord(chord) {
-    const v = chordVoicing(chordInfo(this.project.key, this.project.mode, chord));
+    const v = voiceChord(chordInfo(this.project.key, this.project.mode, chord), this.project.octaves);
     this.player?.previewChord([v.bass, ...v.chord]);
   }
 
@@ -675,7 +745,7 @@ export class Composer {
     const { step, row } = this.cellAt(e);
     const r = this.rows[row];
     const p = this.project;
-    const hit = p.melody.find((n) => rowIndexOf(n.deg, n.oct, n.acc, p.mode) === row && n.start <= step && step < n.start + n.len);
+    const hit = p.melody.find((n) => this.rowOf(n) === row && n.start <= step && step < n.start + n.len);
     if (hit) {
       this.project.melody = this.project.melody.filter((n) => n !== hit);
       this.emit();
