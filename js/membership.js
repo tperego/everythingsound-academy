@@ -3,11 +3,11 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, paidPending, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612220935';
-import { COMPARE, JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612220935';
-import { h, toast } from './util.js?v=202612220935';
-import { mountSoundButton } from './sound.js?v=202612220935';
-import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, paidPending, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612220950';
+import { COMPARE, JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612220950';
+import { h, toast } from './util.js?v=202612220950';
+import { mountSoundButton } from './sound.js?v=202612220950';
+import {} from './visits.js?v=202612220950'; // counts the visit, without cookies
 
 mountSoundButton();
 

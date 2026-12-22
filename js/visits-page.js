@@ -1,9 +1,9 @@
 // Teacher: how many visits both sites get, where they come from and which buttons are pressed.
 // The totals come from site_report() in supabase/visits.sql, which answers the teacher's account only.
 
-import { myProfile, renderAccountWidget, sb } from './auth.js?v=202612220935';
-import { courseLessons } from './course.js?v=202612220935';
-import { h } from './util.js?v=202612220935';
+import { myProfile, renderAccountWidget, sb } from './auth.js?v=202612220950';
+import { courseLessons } from './course.js?v=202612220950';
+import { h } from './util.js?v=202612220950';
 
 const el = document.getElementById('visits');
 const SOURCES = { tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', search: 'Google or other search', university: 'A university website', other: 'Another website', direct: 'Typed, saved or unknown' };

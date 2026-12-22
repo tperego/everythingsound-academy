@@ -1,12 +1,12 @@
 // Course home: modules, lessons, progress, and a way back into where the student left off.
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612220935';
-import { h, store } from './util.js?v=202612220935';
-import { myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612220935';
-import { journeyStrip, summarise } from './game.js?v=202612220935';
-import { ringsSvg } from './rings.js?v=202612220935';
-import { mountSoundButton } from './sound.js?v=202612220935';
-import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612220950';
+import { h, store } from './util.js?v=202612220950';
+import { myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612220950';
+import { journeyStrip, summarise } from './game.js?v=202612220950';
+import { ringsSvg } from './rings.js?v=202612220950';
+import { mountSoundButton } from './sound.js?v=202612220950';
+import {} from './visits.js?v=202612220950'; // counts the visit, without cookies
 
 mountSoundButton();
 

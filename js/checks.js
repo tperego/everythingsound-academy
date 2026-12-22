@@ -1,8 +1,8 @@
 // Auto-checks. Each exercise lists checks as data; each check returns {label, pass, detail}.
 
-import { chordAtBeat, chordEvents } from './project.js?v=202612220935';
-import { chordInfo, midiForDegree, keyText } from './theory.js?v=202612220935';
-import { baseLetter, comparePhrases, phraseCount, phraseNotes } from './form.js?v=202612220935';
+import { chordAtBeat, chordEvents } from './project.js?v=202612220950';
+import { chordInfo, midiForDegree, keyText } from './theory.js?v=202612220950';
+import { baseLetter, comparePhrases, phraseCount, phraseNotes } from './form.js?v=202612220950';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const listBars = (arr) => arr.join(', ');
@@ -152,7 +152,7 @@ const CHECKS = {
 
   'mode-is'({ mode }, p) {
     const pass = p.mode === mode;
-    return { label: `The piece is in a ${mode} key`, pass, detail: pass ? `${p.key} ${p.mode} ✓` : `It’s in ${p.key} ${p.mode}. Choose a ${mode} key in the Key menu.` };
+    return { label: `The piece is in a ${mode} key`, pass, detail: pass ? `${p.key} ${p.mode} ✓` : `It’s in ${p.key} ${p.mode}. Press Key and choose a ${mode} key on the wheel.` };
   },
 
   // At least so many chords of each quality, e.g. { min: 2, dim: 1 }.

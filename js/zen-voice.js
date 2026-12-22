@@ -2,12 +2,12 @@
 // Recorded lines are audio/zen/<id>.mp3 (made by tools/zen-voices.py); manifest.json lists those that exist.
 // A line without a recording is spoken by the browser's own voice.
 
-import { LINES } from './zen-lines.js?v=202612220935';
-import { store } from './util.js?v=202612220935';
+import { LINES } from './zen-lines.js?v=202612220950';
+import { store } from './util.js?v=202612220950';
 
 export const WORDS = new Map(LINES);
 
-export { MASTER_SVG } from './rings.js?v=202612220935';
+export { MASTER_SVG } from './rings.js?v=202612220950';
 
 /** Whether the Master speaks aloud (one setting for the whole site). */
 export const voiceOn = () => store.get('es.zen.voice', true);

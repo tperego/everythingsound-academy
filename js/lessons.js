@@ -247,7 +247,7 @@ LESSONS.push(
         title: '4 · An 8-bar melody in a major key',
         kind: 'creative',
         brief: [
-          'Choose any major key in the Key menu and write an 8-bar melody in it.',
+          'Press Key, choose any major key on the wheel, and write an 8-bar melody in it.',
           'The grid only offers the notes of your scale, so every note is in the key. Make it sing: steps, a few leaps, a high point.',
           'End on grade 1. Turn on Piano to see your scale on the keyboard. Check, then submit.',
         ],
@@ -291,7 +291,7 @@ LESSONS.push(
         title: '4 · An 8-bar melody in a minor key',
         kind: 'creative',
         brief: [
-          'Write an 8-bar melody in a minor key. Any minor key: choose it in the Key menu (the mode must stay minor).',
+          'Write an 8-bar melody in a minor key. Any minor key: press Key and choose one from the inner ring of the wheel.',
           'Let the minor colour come through: lean on grade 3, which is what makes minor sound darker.',
           'End on grade 1. Check, then submit.',
         ],
@@ -620,7 +620,7 @@ LESSONS.push({
       // The clip is the official video, embedded from YouTube (nothing is copied or hosted here).
       listen: { youtubeId: 'fJ9rUzIMcZQ', start: 50, end: 105, label: 'Queen – Bohemian Rhapsody: the “Mama…” verse' },
       brief: [
-        'Play the clip. Find the key: which note feels like home? Set it in the Key menu.',
+        'Play the clip. Find the key: which note feels like home? Press Key and choose it on the wheel.',
         'Find the 4-bar chord loop and enter it in the chord lane. Careful: the last bar has two chords (click beat 3 of bar 4 for the second one). Press Play to compare with the recording. Check tells you which bars are right.',
         'When the key and all the chords are right, the melody grid unlocks. Invent a new melodic pattern over these chords: don’t copy Freddie’s!',
         'In your message to your teacher, name your pattern (e.g. A A′ B A). Check, then submit it for marking.',

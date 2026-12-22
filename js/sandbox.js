@@ -1,12 +1,12 @@
 // Sandbox: the whole app with nothing locked. Several named pieces, saved in this browser.
 
-import { projectToMidi } from './midi.js?v=202612220935';
-import { newProject, normalizeProject } from './project.js?v=202612220935';
-import { copyText, downloadBytes, h, pack, slug, store, toast, uid, unpack } from './util.js?v=202612220935';
-import { Workspace } from './workspace.js?v=202612220935';
-import { deletePiece, listPieces, myProfile, renderAccountWidget, savePiece } from './auth.js?v=202612220935';
-import { mountSoundButton } from './sound.js?v=202612220935';
-import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+import { projectToMidi } from './midi.js?v=202612220950';
+import { newProject, normalizeProject } from './project.js?v=202612220950';
+import { copyText, downloadBytes, h, pack, slug, store, toast, uid, unpack } from './util.js?v=202612220950';
+import { Workspace } from './workspace.js?v=202612220950';
+import { deletePiece, listPieces, myProfile, renderAccountWidget, savePiece } from './auth.js?v=202612220950';
+import { mountSoundButton } from './sound.js?v=202612220950';
+import {} from './visits.js?v=202612220950'; // counts the visit, without cookies
 
 mountSoundButton();
 
@@ -20,7 +20,7 @@ let cleared = null; // the piece as it was before Clear all
 
 const ws = new Workspace($('#workspace'), {
   letters: true,
-  wheel: true,
+  wheel: 'beside',
   onChange: (p) => {
     if (!current) return;
     // Once you start writing again, Undo clear would throw that away: it turns back into Clear all.

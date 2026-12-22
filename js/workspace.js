@@ -1,19 +1,20 @@
 // Workspace = toolbar (transport, key, tempo, bars, view, mutes, MIDI out) + composer + staff view.
 
-import { Player, listMidiOutputs } from './audio.js?v=202612220935';
-import { Composer } from './composer.js?v=202612220935';
-import { BAR_OPTIONS, changeMode, cloneProject, keyForMode, normalizeProject, rekey, setBars, sliceProject } from './project.js?v=202612220935';
-import { renderStaff } from './staff.js?v=202612220935';
-import { ChordSheet, PianoView } from './piano.js?v=202612220935';
-import { KEY_OPTIONS, SCALES, keyText } from './theory.js?v=202612220935';
-import { h, store, toast } from './util.js?v=202612220935';
+import { Player, listMidiOutputs } from './audio.js?v=202612220950';
+import { Composer } from './composer.js?v=202612220950';
+import { BAR_OPTIONS, changeMode, cloneProject, keyForMode, normalizeProject, rekey, setBars, sliceProject } from './project.js?v=202612220950';
+import { renderStaff } from './staff.js?v=202612220950';
+import { ChordSheet, PianoView } from './piano.js?v=202612220950';
+import { KEY_OPTIONS, SCALES, keyText } from './theory.js?v=202612220950';
+import { h, store, toast } from './util.js?v=202612220950';
 
 export class Workspace {
-  constructor(root, { readOnly = false, onChange = () => {}, player = null, letters = false, wheel = false } = {}) {
+  constructor(root, { readOnly = false, onChange = () => {}, player = null, letters = false, wheel = null } = {}) {
     this.root = root;
     this.readOnly = readOnly;
     this.onChange = onChange;
     this.player = player || new Player();
+    this.wheel = wheel; // 'beside' or 'below' the grid: chords and keys are picked there, so there is no Key menu
     this.letters = letters; // Sandbox: a key change keeps what's already written (see setKey)
     // Extra views shown with the grid: staff, piano keyboard, chord sheet.
     const oldView = store.get('es.view', 'grid');
@@ -42,6 +43,8 @@ export class Workspace {
       readOnly,
       letters,
       wheel,
+      onKey: (key, mode) => this.setKey(key, mode),
+      keyTools: () => [this.modeSelect(), this.moveAllToggle()],
       onStartBar: (b) => this.setStartBar(b),
       onChange: (p) => this.update(p, { fromComposer: true }),
       onSelect: (slot) => {
@@ -78,6 +81,8 @@ export class Workspace {
     this.title = title;
     this.phraseBars = phraseBars;
     this.phraseLabels = phraseLabels;
+    this.composer.face = 'chords'; // a new exercise or piece opens on the chords
+    this.composer.look = null;
     this.composer.setProject(this.project, lock, phraseBars, phraseLabels);
     this.renderToolbar();
     this.renderView();
@@ -193,6 +198,37 @@ export class Workspace {
     this.renderToolbar();
   }
 
+  /** Major, minor, the modes and the pentatonics, on the same tonic. */
+  modeSelect() {
+    const p = this.project;
+    return h('select', {
+      'aria-label': 'Mode', disabled: this.readOnly || this.lock.key,
+      onchange: (e) => {
+        const mode = e.target.value;
+        this.setKey(keyForMode(this.project.key, mode), mode);
+      },
+    }, [['Major and minor', ['major', 'minor', 'harmonic-minor', 'melodic-minor']],
+      ['Modes', ['dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian']],
+      ['Pentatonic', ['major-pentatonic', 'minor-pentatonic']]]
+      .map(([group, modes]) => h('optgroup', { label: group }, modes.map((m) => h('option', { value: m, selected: m === p.mode }, SCALES[m].label.replace(/^(Major|Minor)$/, (x) => x.toLowerCase()))))));
+  }
+
+  /** Sandbox: does a key change move the whole piece, or start from here on? */
+  moveAllToggle() {
+    if (!this.letters || this.readOnly) return '';
+    return h('label', { class: 'toggle small', title: 'Off: changing the key changes it from here on, and what you’ve written stays as it is. On: the whole piece moves to the new key.' },
+      h('input', { type: 'checkbox', checked: store.get('es.moveAll', false), onchange: (e) => store.set('es.moveAll', e.target.checked) }), ' Move it all');
+  }
+
+  /** The Key button: turn the wheel to its keys, and bring it into view (on a phone it sits below the grid). */
+  openKeys() {
+    this.composer.showFace('keys');
+    const box = this.composer.wheelBox.querySelector('.wheel-main');
+    const r = box.getBoundingClientRect();
+    if (r.top < 60 || r.bottom > innerHeight) box.scrollIntoView({ block: 'center' });
+    box.querySelector('.key-btn.now')?.focus({ preventScroll: true });
+  }
+
   renderToolbar() {
     const p = this.project;
     if (!p) return;
@@ -206,18 +242,12 @@ export class Workspace {
     const loop = h('label', { class: 'toggle' },
       h('input', { type: 'checkbox', checked: this.player.loop, onchange: (e) => this.player.setLoop(e.target.checked) }), ' Loop');
 
-    const keySel = h('select', { 'aria-label': 'Key', disabled: ro || this.lock.key, onchange: (e) => this.setKey(e.target.value, this.project.mode) },
-      KEY_OPTIONS[p.mode].map((k) => h('option', { value: k, selected: k === p.key }, k)));
-    const modeSel = h('select', {
-      'aria-label': 'Mode', disabled: ro || this.lock.key,
-      onchange: (e) => {
-        const mode = e.target.value;
-        this.setKey(keyForMode(this.project.key, mode), mode);
-      },
-    }, [['Major and minor', ['major', 'minor', 'harmonic-minor', 'melodic-minor']],
-      ['Modes', ['dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian']],
-      ['Pentatonic', ['major-pentatonic', 'minor-pentatonic']]]
-      .map(([group, modes]) => h('optgroup', { label: group }, modes.map((m) => h('option', { value: m, selected: m === p.mode }, SCALES[m].label.replace(/^(Major|Minor)$/, (x) => x.toLowerCase()))))));
+    const keyMenu = this.wheel
+      ? [h('button', { type: 'button', class: 'btn key-open', title: 'See the keys on the wheel', onclick: () => this.openKeys() }, h('span', { class: 'tb-label' }, 'Key'), ` ${keyText(p.key, p.mode)}`)]
+      : [h('span', { class: 'tb-label' }, 'Key'),
+        h('select', { 'aria-label': 'Key', disabled: ro || this.lock.key, onchange: (e) => this.setKey(e.target.value, this.project.mode) },
+          KEY_OPTIONS[p.mode].map((k) => h('option', { value: k, selected: k === p.key }, k))),
+        this.modeSelect(), this.moveAllToggle()];
 
     const tempo = h('input', {
       type: 'number', min: 40, max: 220, value: p.bpm, 'aria-label': 'Tempo (BPM)', class: 'num', disabled: ro,
@@ -243,9 +273,7 @@ export class Workspace {
 
     this.toolbar.replaceChildren(
       h('div', { class: 'tb-group' }, playBtn, fromReset, loop),
-      h('div', { class: 'tb-group' }, h('span', { class: 'tb-label' }, 'Key'), keySel, modeSel,
-        this.letters && !ro ? h('label', { class: 'toggle small', title: 'Off: changing the key changes it from here on, and what you’ve written stays as it is. On: the whole piece moves to the new key.' },
-          h('input', { type: 'checkbox', checked: store.get('es.moveAll', false), onchange: (e) => store.set('es.moveAll', e.target.checked) }), ' Move it all') : ''),
+      h('div', { class: 'tb-group' }, ...keyMenu),
       h('div', { class: 'tb-group' }, h('span', { class: 'tb-label' }, 'BPM'), tempo, barsSel),
       h('div', { class: 'tb-group' }, h('span', { class: 'tb-label' }, 'Show'), viewSeg),
       h('div', { class: 'tb-group' }, mutes, midiBtn),

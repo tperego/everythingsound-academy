@@ -1,14 +1,14 @@
 // Account page: sign in / create account, then "My profile": progress, submissions and the teacher's feedback.
 
-import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202612220935';
-import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202612220935';
-import { COURSE, courseLessons } from './course.js?v=202612220935';
-import { findExercise } from './lessons.js?v=202612220935';
-import { PLAN_LABEL, feedbackText } from './plans.js?v=202612220935';
-import { h, store, toast } from './util.js?v=202612220935';
-import { spiralSvg } from './rings.js?v=202612220935';
-import { mountSoundButton, soundPicker } from './sound.js?v=202612220935';
-import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202612220950';
+import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202612220950';
+import { COURSE, courseLessons } from './course.js?v=202612220950';
+import { findExercise } from './lessons.js?v=202612220950';
+import { PLAN_LABEL, feedbackText } from './plans.js?v=202612220950';
+import { h, store, toast } from './util.js?v=202612220950';
+import { spiralSvg } from './rings.js?v=202612220950';
+import { mountSoundButton, soundPicker } from './sound.js?v=202612220950';
+import {} from './visits.js?v=202612220950'; // counts the visit, without cookies
 
 mountSoundButton();
 

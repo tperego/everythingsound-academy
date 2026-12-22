@@ -1,21 +1,21 @@
 // Student lesson page: video, exercises, composer, checks, DAW round-trip, submission, feedback.
 
-import { chordsFound, runChecks } from './checks.js?v=202612220935';
-import { FORM_LABELS } from './form.js?v=202612220935';
-import { QuizView } from './quiz.js?v=202612220935';
-import { KIND_LABELS, LESSONS, findExercise, findLesson } from './lessons.js?v=202612220935';
-import { COURSE, courseLessons, lessonNeighbours } from './course.js?v=202612220935';
-import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612220935';
-import { renderChecks, renderMidiAnalysis } from './panels.js?v=202612220935';
-import { newProject, normalizeProject, setBars } from './project.js?v=202612220935';
-import { MAX_ATTACHMENT_BYTES, makeSubmission, parseAnswers, parseFeedback, submissionFileName } from './submission.js?v=202612220935';
-import { feedbackText, hasMemberPerks } from './plans.js?v=202612220935';
-import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, readFileBytes, slug, store, toast, unpack } from './util.js?v=202612220935';
-import { Workspace } from './workspace.js?v=202612220935';
-import { masterMoment, prepareMoment } from './zen-moment.js?v=202612220935';
-import { awardXp, getSubmission, myPlan, myProfile, myProgress, renderAccountWidget, saveProgress, submitOnline } from './auth.js?v=202612220935';
-import { mountSoundButton } from './sound.js?v=202612220935';
-import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+import { chordsFound, runChecks } from './checks.js?v=202612220950';
+import { FORM_LABELS } from './form.js?v=202612220950';
+import { QuizView } from './quiz.js?v=202612220950';
+import { KIND_LABELS, LESSONS, findExercise, findLesson } from './lessons.js?v=202612220950';
+import { COURSE, courseLessons, lessonNeighbours } from './course.js?v=202612220950';
+import { analyseMidi, projectToMidi, readMidi } from './midi.js?v=202612220950';
+import { renderChecks, renderMidiAnalysis } from './panels.js?v=202612220950';
+import { newProject, normalizeProject, setBars } from './project.js?v=202612220950';
+import { MAX_ATTACHMENT_BYTES, makeSubmission, parseAnswers, parseFeedback, submissionFileName } from './submission.js?v=202612220950';
+import { feedbackText, hasMemberPerks } from './plans.js?v=202612220950';
+import { base64ToBytes, bytesToBase64, copyText, downloadBytes, formatBytes, h, pack, readFileBytes, slug, store, toast, unpack } from './util.js?v=202612220950';
+import { Workspace } from './workspace.js?v=202612220950';
+import { masterMoment, prepareMoment } from './zen-moment.js?v=202612220950';
+import { awardXp, getSubmission, myPlan, myProfile, myProgress, renderAccountWidget, saveProgress, submitOnline } from './auth.js?v=202612220950';
+import { mountSoundButton } from './sound.js?v=202612220950';
+import {} from './visits.js?v=202612220950'; // counts the visit, without cookies
 
 mountSoundButton();
 
@@ -69,6 +69,7 @@ async function zenMoment(l) {
 }
 
 const ws = new Workspace($('#workspace'), {
+  wheel: 'below',
   onChange: (p) => {
     if (!feedback && exercise) store.set(workKey(exercise), p);
     updateMelodyGate(p);

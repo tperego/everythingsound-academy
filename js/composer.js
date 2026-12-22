@@ -1,25 +1,31 @@
 // The composer grid: a chord lane (half-bar slots) and a scale-degree melody grid (8th-note steps).
 
-import { SLOTS_PER_BAR, STEPS_PER_BAR, chordAtBeat, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202612220935';
-import { FUNCTION_NAMES, SCALES, bassForChordTone, bassOptions, chordInfo, chordVoicing, degreeLabel, keyShort, keyText, midiForDegree, noteName } from './theory.js?v=202612220935';
-import { h, store } from './util.js?v=202612220935';
+import { SLOTS_PER_BAR, STEPS_PER_BAR, chordAtBeat, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202612220950';
+import { FUNCTION_NAMES, SCALES, bassForChordTone, bassOptions, chordInfo, chordVoicing, degreeLabel, keyShort, keyText, midiForDegree, noteName } from './theory.js?v=202612220950';
+import { keyAt, keyWheel, parallelOf, placeOf, relativeText, signatureText } from './keys.js?v=202612220950';
+import { h, store } from './util.js?v=202612220950';
 
 const ROW_H = 22;
-const ROW_H_ROOMY = 26; // with the chord wheel (Sandbox)
+const ROW_H_ROOMY = 26; // with the chord wheel beside the grid (Sandbox)
 // Letters offered on the Form lane (any of A–H can also be typed, ' adds a prime).
 const FORM_PAD = ['A', 'A′', 'A″', 'B', 'B′', 'B″', 'C', 'C′', 'D'];
 const FORM_LEN_OPTIONS = [1, 2, 4, 8];
 const letterBase = (l) => String(l || '').replace(/[′″]/g, '');
 
 export class Composer {
-  constructor(root, { player, onChange = () => {}, onSelect = () => {}, onStartBar = null, readOnly = false, letters = false, wheel = false } = {}) {
+  constructor(root, { player, onChange = () => {}, onSelect = () => {}, onStartBar = null, readOnly = false, letters = false, wheel = null, onKey = () => {}, keyTools = () => [] } = {}) {
     this.onStartBar = onStartBar; // a click on a bar number: play from there
     this.startBar = 0;
     this.letters = letters; // the Form lane: letters over bars (Sandbox)
-    this.wheel = wheel; // the seven chords in a circle beside a roomier grid (Sandbox)
-    this.rowH = wheel ? ROW_H_ROOMY : ROW_H;
+    this.wheel = wheel; // the chord and key wheel: 'beside' a roomier grid (Sandbox) or 'below' it (lessons)
+    this.face = 'chords'; // or 'keys'
+    this.look = null; // a key being looked at, where the exercise fixes the key
+    this.onKey = onKey; // a key was picked on the wheel
+    this.keyTools = keyTools; // the controls under the key wheel (scale, Move it all)
+    this.rowH = wheel === 'beside' ? ROW_H_ROOMY : ROW_H;
     this.step = -1;
-    root.classList.toggle('with-wheel', wheel);
+    root.classList.toggle('with-wheel', !!wheel);
+    root.classList.toggle('wheel-below', wheel === 'below');
     this.pen = 0; // melody pen: 0 scale notes, 1 sharp, -1 flat
     this.formSel = { from: 0, to: 3 };
     this.formLen = store.get('es.formLen', 4);
@@ -264,27 +270,16 @@ export class Composer {
     const formRow = this.formPalette();
     const penRow = this.penPalette();
     if (!this.chordsEditable) {
-      this.wheelBox?.replaceChildren();
       this.palette.replaceChildren(
         formRow,
         penRow,
         note || (this.lock.chords && !this.readOnly ? h('p', { class: 'hint' }, 'The chords are given in this exercise. Write your melody over them.') : ''),
       );
+      this.renderWheel();
       return;
     }
-    const buttons = [];
-    for (let deg = 1; deg <= 7; deg++) {
-      const info = chordInfo(p.key, p.mode, { deg, seventh: this.seventh });
-      buttons.push(h('button', {
-        class: `chord-btn fn-${info.func}${info.from ? ' foreign' : ''}`,
-        type: 'button',
-        title: `${FUNCTION_NAMES[info.func]} · key ${deg}`,
-        onclick: () => this.assign(deg),
-      }, h('span', { class: 'roman' }, info.roman), h('span', { class: 'sym' }, info.symbol)));
-    }
-    const seventh = h('label', { class: 'toggle' },
-      h('input', { type: 'checkbox', checked: this.seventh, onchange: (e) => { this.seventh = e.target.checked; this.renderPalette(); } }),
-      ' Add 7th');
+    const buttons = this.chordButtons();
+    const seventh = this.seventhToggle();
     const clear = h('button', { type: 'button', class: 'btn ghost small', onclick: () => this.clearSlot(this.selected) }, 'Clear slot');
 
     // Bass: inversions (3rd/5th/7th in the bass) or any other bass note (slash chords like E/D).
@@ -294,13 +289,14 @@ export class Composer {
     const opts = bassOptions(p.key, p.mode);
     const toneBtn = (label, tone) => h('button', {
       type: 'button',
-      class: `btn small${ti && ti.inversion === tone ? ' on' : ''}`,
+      class: ti && ti.inversion === tone ? 'on' : '',
+      'aria-pressed': String(!!ti && ti.inversion === tone),
       disabled: !tc || (tone === 3 && !tc.seventh),
       onclick: () => this.setBass(tone === 0 ? null : bassForChordTone(p.key, p.mode, tc, tone)),
     }, label);
     const bassRow = h('div', { class: 'palette-row small bass-row' },
       h('span', { class: 'tb-label' }, 'Bass'),
-      toneBtn('Root', 0), toneBtn('3rd in bass', 1), toneBtn('5th in bass', 2), toneBtn('7th in bass', 3),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Note of the chord in the bass' }, toneBtn('Root', 0), toneBtn('3rd', 1), toneBtn('5th', 2), toneBtn('7th', 3)),
       h('select', {
         'aria-label': 'Other bass note',
         disabled: !tc,
@@ -310,28 +306,117 @@ export class Composer {
         },
       }, h('option', { value: '' }, 'Any bass note…'), opts.map((o, i) => h('option', { value: i, selected: !!ti && ti.inversion === -1 && ti.bassPc === o.pc }, o.label))),
       h('span', { class: 'hint' }, tc ? `Changing: ${ti.symbol} (${ti.roman}), bar ${Math.floor(t / 2) + 1}${t % 2 ? ', beat 3' : ''}` : 'Pick a chord first, then its bass.'));
-    const legend = h('div', { class: 'legend' },
-      h('span', { class: 'dot fn-T' }), 'Tonic ', h('span', { class: 'dot fn-PD' }), 'Pre-dominant ', h('span', { class: 'dot fn-D' }), 'Dominant');
-    const more = h('div', { class: 'palette-row small' }, seventh, clear, legend,
-      h('span', { class: 'hint' }, `Selected: bar ${Math.floor(this.selected / 2) + 1}${this.selected % 2 ? ', beat 3' : ''}. An empty slot keeps the chord before it.`));
     this.palette.replaceChildren(
       formRow,
       penRow,
       note,
+      bassRow,
       this.letters ? this.otherKeyPalette() : '',
       this.wheel ? '' : h('div', { class: 'palette-row' }, ...buttons),
-      bassRow,
-      this.wheel ? '' : more,
+      this.wheel ? '' : h('div', { class: 'palette-row small' }, seventh, clear, this.legend(), this.slotHint()),
     );
-    if (!this.wheel) return;
+    this.renderWheel();
+  }
+
+  /** The seven chords of the key. Where the chords are given, pressing one only plays it. */
+  chordButtons() {
+    const p = this.project;
+    return Array.from({ length: 7 }, (_, i) => {
+      const deg = i + 1;
+      const info = chordInfo(p.key, p.mode, { deg, seventh: this.seventh });
+      return h('button', {
+        class: `chord-btn fn-${info.func}${info.from ? ' foreign' : ''}`,
+        type: 'button',
+        title: `${FUNCTION_NAMES[info.func]} · key ${deg}`,
+        onclick: () => (this.chordsEditable ? this.assign(deg) : this.previewChord({ deg, seventh: this.seventh })),
+      }, h('span', { class: `roman${info.roman.length > 4 ? ' long' : ''}` }, info.roman), h('span', { class: 'sym' }, info.symbol));
+    });
+  }
+
+  seventhToggle() {
+    return h('button', {
+      type: 'button', class: `btn small${this.seventh ? ' on' : ''}`, 'aria-pressed': String(this.seventh), title: 'Chords you pick get a 7th',
+      onclick: () => { this.seventh = !this.seventh; this.renderPalette(); },
+    }, 'Add 7th');
+  }
+
+  legend() {
+    return h('div', { class: 'legend' },
+      h('span', { class: 'dot fn-T' }), 'Tonic ', h('span', { class: 'dot fn-PD' }), 'Pre-dominant ', h('span', { class: 'dot fn-D' }), 'Dominant');
+  }
+
+  slotHint() {
+    return h('span', { class: 'hint' }, `Selected: bar ${Math.floor(this.selected / 2) + 1}${this.selected % 2 ? ', beat 3' : ''}. An empty slot keeps the chord before it.`);
+  }
+
+  // ---------- The wheel: Chords on one face, Keys on the other ----------
+
+  /** Turn the wheel to 'chords' or 'keys'. */
+  showFace(face) {
+    this.face = face;
+    this.look = null;
+    this.renderWheel();
+  }
+
+  renderWheel() {
+    if (!this.wheelBox) return;
+    const keys = this.face === 'keys';
+    const tab = (face, label) => h('button', {
+      type: 'button', class: this.face === face ? 'on' : '', 'aria-pressed': String(this.face === face),
+      onclick: () => { this.showFace(face); this.wheelBox.querySelector('.faces .on')?.focus({ preventScroll: true }); },
+    }, label);
+    const [wheel, ...side] = keys ? this.keysFace() : this.chordsFace();
+    this.wheelBox.replaceChildren(
+      h('div', { class: 'wheel-main' },
+        h('div', { class: 'seg faces', role: 'group', 'aria-label': 'Show on the wheel' }, tab('chords', 'Chords'), tab('keys', 'Keys')),
+        wheel),
+      h('div', { class: 'wheel-side' }, ...side));
+    this.lightWheel();
+  }
+
+  chordsFace() {
+    const p = this.project;
+    const buttons = this.chordButtons();
     buttons.forEach((b, i) => {
       const a = (i * Math.PI * 2) / 7;
       b.style.left = `${(50 + 38 * Math.sin(a)).toFixed(1)}%`;
       b.style.top = `${(50 - 38 * Math.cos(a)).toFixed(1)}%`;
     });
     const name = keyText(p.key, p.mode);
-    this.wheelBox.replaceChildren(h('div', { class: 'wheel', role: 'group', 'aria-label': `Chords in ${name}` }, h('em', {}, name), ...buttons), more);
-    this.lightWheel();
+    return [
+      h('div', { class: 'wheel', role: 'group', 'aria-label': `Chords in ${name}` }, h('em', {}, name), ...buttons),
+      h('div', { class: 'palette-row small' }, this.seventhToggle(),
+        this.chordsEditable ? h('button', { type: 'button', class: 'btn small', onclick: () => this.clearSlot(this.selected) }, 'Clear slot') : ''),
+      this.legend(),
+      this.chordsEditable ? this.slotHint() : h('span', { class: 'hint' }, 'The chords are given here: press one to hear it.'),
+    ];
+  }
+
+  /** The circle of fifths. Pressing a key changes to it; where the exercise fixes the key, it shows and plays it. */
+  keysFace() {
+    const p = this.project;
+    const fixed = this.readOnly || this.lock.key;
+    const pick = (key, mode) => {
+      if (fixed) this.look = key === p.key && mode === p.mode ? null : { key, mode };
+      else if (key !== p.key || mode !== p.mode) this.onKey(key, mode);
+      if (!this.player?.playing) {
+        const v = chordVoicing(chordInfo(key, mode, { deg: 1 }));
+        this.player?.previewChord([v.bass, ...v.chord]);
+      }
+      if (fixed) this.renderWheel();
+      this.wheelBox.querySelector(this.look ? '.key-btn.look' : '.key-btn.now')?.focus({ preventScroll: true }); // the wheel was redrawn
+    };
+    const at = this.look || p;
+    const { spoke, ring } = placeOf(at.key, at.mode);
+    const swap = (label, to) => h('button', { type: 'button', class: 'btn small', onclick: () => pick(to.key, to.mode) }, `${label}: ${keyShort(to.key, to.mode)}`);
+    return [
+      keyWheel({ key: p.key, mode: p.mode, look: this.look, onPick: pick }),
+      ring === null ? '' : h('div', { class: 'palette-row small' }, swap('Relative', keyAt(spoke, ring ? 0 : 1, at.mode)), swap('Parallel', parallelOf(at.key, at.mode))),
+      h('p', { class: 'hint key-info', role: 'status' }, h('strong', {}, `${keyText(at.key, at.mode)}. `), `${signatureText(at.key, at.mode)} ${relativeText(at.key, at.mode)}`),
+      fixed ? h('span', { class: 'hint' }, `Press any key to hear it. This exercise stays in ${keyText(p.key, p.mode)}.`)
+        : h('div', { class: 'palette-row small' }, ...this.keyTools()),
+      h('span', { class: 'hint' }, 'Major keys outside, minor inside. The shaded slice holds the closest keys.'),
+    ];
   }
 
   /** While the piece plays, the wheel shows which chord is sounding. */
@@ -342,8 +427,8 @@ export class Composer {
   }
 
   /**
-   * Sandbox: one-click secondary dominants (V7 of ii, iii, IV, V, vi). To modulate, pick the new key in the
-   * Key menu: chords already written stay in their own key (rekey in project.js).
+   * Sandbox: one-click secondary dominants (V7 of ii, iii, IV, V, vi). To modulate, pick the new key on
+   * the wheel's Keys face: chords already written stay in their own key (rekey in project.js).
    */
   otherKeyPalette() {
     const p = this.project;
@@ -363,7 +448,7 @@ export class Composer {
     return h('div', { class: 'other-keys' },
       sec.length ? h('div', { class: 'palette-row small' }, h('span', { class: 'tb-label' }, 'Secondary dominants'), ...sec) : '',
       ['major', 'minor'].includes(p.mode) ? h('p', { class: 'hint small' },
-        'Changing key partway? Pick the new key in the Key menu. Chords and notes you’ve already written stay as they are.') : '');
+        'Changing key partway? Turn the wheel to Keys and press the new key. Chords and notes you’ve already written stay as they are.') : '');
   }
 
   /** Mark the bar playback starts from (0 = the beginning). */
@@ -382,10 +467,10 @@ export class Composer {
     return h('div', { class: 'palette-row small pen-row' },
       h('span', { class: 'tb-label' }, 'Melody'),
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Melody pen' },
-        b(0, 'Scale notes', 'Draw notes of the scale'),
+        b(0, 'Scale notes', 'Draw notes of the scale. For a note outside it, pick sharp or flat, then draw it on its degree.'),
         b(1, '♯ Sharp', 'The notes you draw next are sharpened'),
         b(-1, '♭ Flat', 'The notes you draw next are flattened')),
-      h('span', { class: 'hint' }, this.pen ? `Drawing ${this.pen > 0 ? 'sharp' : 'flat'} notes: they show ${this.pen > 0 ? '♯' : '♭'} on the note. Switch back to Scale notes when you’re done.` : 'Need a note outside the scale? Pick ♯ or ♭, then draw it on its degree.'));
+      this.pen ? h('span', { class: 'hint' }, `Drawing ${this.pen > 0 ? 'sharp' : 'flat'} notes: they show ${this.pen > 0 ? '♯' : '♭'} on the note. Switch back to Scale notes when you’re done.`) : '');
   }
 
   // ---------- Form lane: letters over bars ----------
