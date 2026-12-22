@@ -1,16 +1,21 @@
 // Course home: modules, lessons, progress, and a way back into where the student left off.
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612200744';
-import { h, store } from './util.js?v=202612200744';
-import { myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612200744';
-import { journeyStrip, summarise } from './game.js?v=202612200744';
-import {} from './visits.js?v=202612200744'; // counts the visit, without cookies
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612220935';
+import { h, store } from './util.js?v=202612220935';
+import { myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612220935';
+import { journeyStrip, summarise } from './game.js?v=202612220935';
+import { ringsSvg } from './rings.js?v=202612220935';
+import { mountSoundButton } from './sound.js?v=202612220935';
+import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+
+mountSoundButton();
 
 const $ = (sel) => document.querySelector(sel);
 
 $('#academy').textContent = COURSE.academy;
 $('#course-title').textContent = COURSE.title;
 $('#course-intro').textContent = COURSE.intro;
+$('#zen-rings').innerHTML = ringsSvg();
 
 const lessonUrl = (l) => `lesson.html?lesson=${encodeURIComponent(l.id)}`;
 

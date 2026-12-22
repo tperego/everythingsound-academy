@@ -2,15 +2,19 @@
 // One wrong answer closes the gate: begin it again with new questions. Pass all four for 100 XP
 // and the Zen Theory Master badge. The questions come from the course's own quick-fire types (quiz.js).
 
-import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612200744';
-import { QuizView, stopNotes } from './quiz.js?v=202612200744';
-import { Player } from './audio.js?v=202612200744';
-import { h, store, toast } from './util.js?v=202612200744';
-import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612200744';
-import { summarise } from './game.js?v=202612200744';
-import { LINES } from './zen-lines.js?v=202612200744';
-import { MASTER_SVG, WORDS, hush, preload, ready, setVoiceOn, speak, voiceOn, voiceReady } from './zen-voice.js?v=202612200744';
-import {} from './visits.js?v=202612200744'; // counts the visit, without cookies
+import { COURSE, courseLessons, lessonProgress } from './course.js?v=202612220935';
+import { QuizView, stopNotes } from './quiz.js?v=202612220935';
+import { Player } from './audio.js?v=202612220935';
+import { h, store, toast } from './util.js?v=202612220935';
+import { awardZen, myProfile, myProgress, myXpEvents, renderAccountWidget } from './auth.js?v=202612220935';
+import { summarise } from './game.js?v=202612220935';
+import { markRings, ringsSvg } from './rings.js?v=202612220935';
+import { LINES } from './zen-lines.js?v=202612220935';
+import { WORDS, hush, preload, ready, setVoiceOn, speak, voiceOn, voiceReady } from './zen-voice.js?v=202612220935';
+import { mountSoundButton } from './sound.js?v=202612220935';
+import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+
+mountSoundButton();
 
 const $ = (s) => document.querySelector(s);
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -60,7 +64,7 @@ const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--
 
 // ---------- The Master ----------
 
-$('#zen-master').innerHTML = MASTER_SVG;
+$('#zen-master').innerHTML = ringsSvg();
 
 const voiceBox = $('#zen-voice');
 voiceBox.checked = voiceOn();
@@ -96,6 +100,7 @@ let gate = 0; // the gate being attempted (0..3); passed gates are kept until th
 let teacher = false;
 
 function drawGates(state = '') {
+  markRings($('#zen-master'), GATES.map((g, i) => (i < gate || state === 'won' ? 'passed' : i === gate ? (state === 'failed' ? 'failed' : 'current') : '')));
   $('#zen-gates').replaceChildren(...GATES.map((g, i) => h('li', {
     class: `zen-gate${i < gate || state === 'won' ? ' passed' : ''}${i === gate && state !== 'won' ? ' current' : ''}${i === gate && state === 'failed' ? ' failed' : ''}`,
   }, h('span', { class: 'zen-gate-n' }, i < gate || state === 'won' ? '✓' : String(i + 1)), h('span', {}, g.name))));

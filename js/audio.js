@@ -1,11 +1,14 @@
 // Playback with Tone.js (global `Tone` from the CDN script), plus optional live MIDI out to a DAW.
 
-import { buildEvents } from './project.js?v=202612200744';
+import { buildEvents } from './project.js?v=202612220935';
+import { Voice } from './sound.js?v=202612220935';
 
 const MIDI_CHANNEL = { chords: 0, bass: 1, melody: 2 };
 
 export class Player {
-  constructor() {
+  /** classic: the original built-in sounds, whatever the student has chosen (the video scenes and voice recorder use it). */
+  constructor({ classic = false } = {}) {
+    this.classic = classic;
     this.ready = false;
     this.playing = false;
     this.loop = true;
@@ -22,6 +25,11 @@ export class Player {
     // sleeping): wake it up again on every press, not only the first one.
     if (Tone.getContext().state !== 'running') await Tone.start();
     if (this.ready) return;
+    if (!this.classic) {
+      this.synths = { chords: new Voice(0.36), bass: new Voice(0.6), melody: new Voice(0.62) };
+      this.ready = true;
+      return;
+    }
     const reverb = new Tone.Reverb({ decay: 2.2, wet: 0.18 }).toDestination();
     this.synths = {
       chords: new Tone.PolySynth(Tone.Synth, {

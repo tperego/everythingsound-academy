@@ -1,20 +1,20 @@
 // Scenes (record2.html): scripted, vertical scenes for short videos, one per hook in the TikTok plan.
 // Separate from the course: nothing here signs in, saves progress or awards XP.
 
-import { Player } from './audio.js?v=202612200744';
-import { keyboardSvg } from './piano.js?v=202612200744';
-import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202612200744';
-import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202612200744';
-import { SCENES as SPECIALS } from './scene-specials.js?v=202612200744';
-import { SCENES as EXTRAS } from './scene-classics.js?v=202612200744';
-import { SCENES as ZEN } from './scene-zen.js?v=202612200744';
-import { LINES } from './zen-lines.js?v=202612200744';
-import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202612200744';
-import { h } from './util.js?v=202612200744';
+import { Player } from './audio.js?v=202612220935';
+import { keyboardSvg } from './piano.js?v=202612220935';
+import { SCENES as WEEKS_1_3 } from './scene-list.js?v=202612220935';
+import { SCENES as WEEKS_4_10 } from './scene-list-2.js?v=202612220935';
+import { SCENES as SPECIALS } from './scene-specials.js?v=202612220935';
+import { SCENES as EXTRAS } from './scene-classics.js?v=202612220935';
+import { SCENES as ZEN } from './scene-zen.js?v=202612220935';
+import { LINES } from './zen-lines.js?v=202612220935';
+import { MASTER_SVG, WORDS, hush, preload, speak } from './zen-voice.js?v=202612220935';
+import { h } from './util.js?v=202612220935';
 
 const $ = (s) => document.querySelector(s);
 const SCENES = [...WEEKS_1_3, ...WEEKS_4_10, ...SPECIALS, ...EXTRAS, ...ZEN];
-const player = new Player();
+const player = new Player({ classic: true });
 // ?speed=10 runs scenes faster (for checking them); normal use is 1.
 const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1);
 // The scene playing now. Pausing stops it at once: every wait it is in throws STOPPED, and it starts again from the top.

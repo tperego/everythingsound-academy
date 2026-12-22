@@ -1,12 +1,15 @@
 // Teacher: every student's level, badges, streak, lesson progress and submissions.
 // The database only lets the teacher account read other students' rows (supabase/schema.sql, game.sql).
 
-import { chatDelete, classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612200744';
-import { courseLessons } from './course.js?v=202612200744';
-import { earnedBadges, journeyCard, summarise } from './game.js?v=202612200744';
-import { findExercise } from './lessons.js?v=202612200744';
-import { PLAN_LABEL } from './plans.js?v=202612200744';
-import { h, store, toast } from './util.js?v=202612200744';
+import { chatDelete, classData, classPlans, mailingList, myProfile, paidWaiting, renderAccountWidget, setMembership } from './auth.js?v=202612220935';
+import { courseLessons } from './course.js?v=202612220935';
+import { earnedBadges, journeyCard, summarise } from './game.js?v=202612220935';
+import { findExercise } from './lessons.js?v=202612220935';
+import { PLAN_LABEL } from './plans.js?v=202612220935';
+import { h, store, toast } from './util.js?v=202612220935';
+import { mountSoundButton } from './sound.js?v=202612220935';
+
+mountSoundButton();
 
 const listEl = document.getElementById('student-list');
 const detailEl = document.getElementById('detail');
@@ -96,6 +99,8 @@ function renderList() {
           ].filter(Boolean).join(' · ')),
           h('span', { class: 'muted small' }, r.lastActive ? `Active ${fmtDay(r.lastActive)}` : 'Not started yet',
             r.waiting ? h('b', { class: 'waiting' }, ` · ${r.waiting} to mark`) : ''),
+          h('span', { class: 'mini-prog', role: 'img', 'aria-label': `${r.lessonsDone} of ${r.lessonsTotal} lessons finished` },
+            courseLessons().map((l) => h('i', { class: l.exercises.every((e) => DONE.has(r.status[l.id]?.[e.id])) ? 'y' : r.status[l.id] ? 'some' : '' }))),
           paid.has(r.id) ? h('span', { class: 'small paid-note' }, '💳 Paid: start membership') : '')))) : [h('li', { class: 'muted small' }, filter ? 'No student with that name.' : 'No students yet.')]));
   };
   drawItems();

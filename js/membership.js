@@ -3,10 +3,13 @@
 // the teacher adds sessions and sees who booked. Payment happens outside the site (js/plans.js);
 // the teacher turns a membership on or off from the Students page.
 
-import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, paidPending, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612200744';
-import { JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612200744';
-import { h, toast } from './util.js?v=202612200744';
-import {} from './visits.js?v=202612200744'; // counts the visit, without cookies
+import { bookSession, cancelBooking, cancelSession, chatFetch, chatSend, currentUser, dmChannel, myPlan, myProfile, notifyPaid, paidPending, renderAccountWidget, saveSession, upcomingSessions } from './auth.js?v=202612220935';
+import { COMPARE, JOIN_ASK, LINKS, PAY_BY, PLANS, PLAN_LABEL, feedbackText } from './plans.js?v=202612220935';
+import { h, toast } from './util.js?v=202612220935';
+import { mountSoundButton } from './sound.js?v=202612220935';
+import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+
+mountSoundButton();
 
 const $ = (s) => document.querySelector(s);
 const PAID_KEY = 'esa-paid-at'; // when this device came back from Stripe's checkout
@@ -221,18 +224,18 @@ function sessionForm() {
 
 // ---------- Plans ----------
 
-function card(id, current, action) {
-  const p = PLANS[id];
-  return h('section', { class: `card plan-card${id === 'member' ? ' featured' : ''}${current ? ' current' : ''}` },
-    h('div', { class: 'plan-top' },
-      h('h2', {}, p.name),
-      current ? h('span', { class: 'badge ok' }, 'Your plan') : ''),
-    p.tagline ? h('p', { class: 'plan-tagline' }, p.tagline) : '',
-    // The benefits come first and stand out; the price is a small line next to the button.
-    h('ul', { class: 'plan-perks' }, p.perks.map((t) => h('li', {}, t))),
-    h('div', { class: 'plan-foot' },
-      h('p', { class: 'plan-price' }, h('strong', {}, p.price), p.per ? h('span', { class: 'muted' }, ` ${p.per}`) : ''),
-      action));
+/** Free and Member side by side, line by line. free and member: { current, action }. */
+function compareTable(free, member) {
+  const head = (id, current) => h('div', { class: `cmp-head cmp-${id}`, role: 'columnheader' },
+    h('strong', {}, PLANS[id].name),
+    h('span', {}, `${PLANS[id].price}${PLANS[id].per ? ` ${PLANS[id].per}` : ''}`),
+    current ? h('span', { class: 'badge ok' }, 'Your plan') : '');
+  const cell = (id, text) => h('div', { class: `cmp-cell cmp-${id}${text ? '' : ' cmp-no'}`, role: 'cell' }, text || 'Not included');
+  return h('section', { class: 'compare', role: 'table', 'aria-label': 'What each plan includes' },
+    h('div', { class: 'cmp-row', role: 'row' }, h('div', { class: 'cmp-what', role: 'columnheader' }, h('span', { class: 'sr-only' }, 'What you get')), head('free', free.current), head('member', member.current)),
+    COMPARE.map(([what, a, b]) => h('div', { class: 'cmp-row', role: 'row' }, h('div', { class: 'cmp-what', role: 'rowheader' }, what), cell('free', a), cell('member', b))),
+    h('div', { class: 'cmp-row cmp-foot', role: 'row' }, h('div', { class: 'cmp-what muted', role: 'cell' }, 'Cancel any time.'),
+      h('div', { class: 'cmp-act', role: 'cell' }, free.action), h('div', { class: 'cmp-act', role: 'cell' }, member.action)));
 }
 
 async function render() {
@@ -303,9 +306,9 @@ async function render() {
       : h('div', {}, h('button', { type: 'button', class: 'btn primary', disabled: true }, 'Opening soon'),
         h('p', { class: 'muted small' }, 'Tick “Email me about new lessons…” in your profile and you’ll hear first.'));
   const freeAction = user ? '' : h('a', { class: 'btn', href: 'account.html?next=membership.html' }, 'Create a free account');
-  $('#plan-cards').replaceChildren(
-    card('free', kind === 'free', freeAction),
-    card('member', kind === 'member' || kind === 'class', memberAction));
+  $('#plan-cards').replaceChildren(compareTable(
+    { current: kind === 'free', action: freeAction },
+    { current: kind === 'member' || kind === 'class', action: memberAction }));
 
   // The teacher sees what still needs setting up.
   if (kind === 'teacher' && byInvoice) {

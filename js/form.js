@@ -1,6 +1,6 @@
 // Melodic form: split a melody into phrases and compare them for rhythm and pitch.
 
-import { STEPS_PER_BAR } from './project.js?v=202612200744';
+import { STEPS_PER_BAR } from './project.js?v=202612220935';
 
 export const FORM_LABELS = ['A', 'A′', 'A″', 'B', 'B′', 'C', 'C′', 'D'];
 

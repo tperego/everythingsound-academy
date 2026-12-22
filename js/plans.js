@@ -34,6 +34,18 @@ export const PLANS = {
   },
 };
 
+/** The two plans line by line, for the table on the Membership page: [what, free, member]. '' means not included. */
+export const COMPARE = [
+  ['Every Music Theory lesson, game and quiz', 'Included', 'Included'],
+  ['The Sandbox: compose, save your pieces, export MIDI', 'Included', 'Included'],
+  ['XP, levels, badges and the Zen Master', 'Included', 'Included'],
+  ['Feedback from Dr Tommaso', `${PLANS.free.feedback} pieces in total`, `${PLANS.member.feedback} pieces a month`],
+  ['Live group sessions', '', `${PLANS.member.groupSessions} a month`],
+  ['Private session, on your own or with a friend', '', `${PLANS.member.privateMinutes} minutes a month`],
+  ['The Recording and Signal Flow course', 'First module', 'Included'],
+  ['Course chat and messages with Dr Tommaso', '', 'Included'],
+];
+
 // How members pay. 'invoice': a student taps "Ask to join", which sends Dr Tommaso a private message with
 // their email; he emails them an invoice from his bank each month and starts or ends the membership on the
 // Students page. 'link': the button opens LINKS.join (a payment page, e.g. Stripe) and LINKS.manage cancels.

@@ -4,3 +4,6 @@ content/
 
 # Zen Master voice: the trial file made by tools/zen-voices.py --try
 audio/zen/_try.mp3
+
+# Private rules for Claude sessions (never published)
+CLAUDE.local.md

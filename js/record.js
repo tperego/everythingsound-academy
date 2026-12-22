@@ -2,14 +2,14 @@
 // Separate from the course: it only reads the lesson list and the question generators.
 // Nothing here signs in, saves progress or awards XP.
 
-import { Player } from './audio.js?v=202612200744';
-import { LESSONS } from './lessons.js?v=202612200744';
-import { keyboardSvg } from './piano.js?v=202612200744';
-import { makeQuestion } from './quiz.js?v=202612200744';
-import { h } from './util.js?v=202612200744';
+import { Player } from './audio.js?v=202612220935';
+import { LESSONS } from './lessons.js?v=202612220935';
+import { keyboardSvg } from './piano.js?v=202612220935';
+import { makeQuestion } from './quiz.js?v=202612220935';
+import { h } from './util.js?v=202612220935';
 
 const $ = (s) => document.querySelector(s);
-const player = new Player();
+const player = new Player({ classic: true });
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const isBlack = (m) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
 

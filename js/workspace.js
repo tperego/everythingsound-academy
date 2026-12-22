@@ -1,15 +1,15 @@
 // Workspace = toolbar (transport, key, tempo, bars, view, mutes, MIDI out) + composer + staff view.
 
-import { Player, listMidiOutputs } from './audio.js?v=202612200744';
-import { Composer } from './composer.js?v=202612200744';
-import { BAR_OPTIONS, changeMode, cloneProject, keyForMode, normalizeProject, rekey, setBars, sliceProject } from './project.js?v=202612200744';
-import { renderStaff } from './staff.js?v=202612200744';
-import { ChordSheet, PianoView } from './piano.js?v=202612200744';
-import { KEY_OPTIONS, SCALES, keyText } from './theory.js?v=202612200744';
-import { h, store, toast } from './util.js?v=202612200744';
+import { Player, listMidiOutputs } from './audio.js?v=202612220935';
+import { Composer } from './composer.js?v=202612220935';
+import { BAR_OPTIONS, changeMode, cloneProject, keyForMode, normalizeProject, rekey, setBars, sliceProject } from './project.js?v=202612220935';
+import { renderStaff } from './staff.js?v=202612220935';
+import { ChordSheet, PianoView } from './piano.js?v=202612220935';
+import { KEY_OPTIONS, SCALES, keyText } from './theory.js?v=202612220935';
+import { h, store, toast } from './util.js?v=202612220935';
 
 export class Workspace {
-  constructor(root, { readOnly = false, onChange = () => {}, player = null, letters = false } = {}) {
+  constructor(root, { readOnly = false, onChange = () => {}, player = null, letters = false, wheel = false } = {}) {
     this.root = root;
     this.readOnly = readOnly;
     this.onChange = onChange;
@@ -41,6 +41,7 @@ export class Workspace {
       player: this.player,
       readOnly,
       letters,
+      wheel,
       onStartBar: (b) => this.setStartBar(b),
       onChange: (p) => this.update(p, { fromComposer: true }),
       onSelect: (slot) => {

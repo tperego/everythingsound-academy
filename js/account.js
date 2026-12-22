@@ -1,12 +1,16 @@
 // Account page: sign in / create account, then "My profile": progress, submissions and the teacher's feedback.
 
-import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202612200744';
-import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202612200744';
-import { COURSE, courseLessons } from './course.js?v=202612200744';
-import { findExercise } from './lessons.js?v=202612200744';
-import { PLAN_LABEL, feedbackText } from './plans.js?v=202612200744';
-import { h, store, toast } from './util.js?v=202612200744';
-import {} from './visits.js?v=202612200744'; // counts the visit, without cookies
+import { RECORDING_URL, courseXpEvents, joinCourse, leaderboard, listPieces, myCourses, myPlan, myProfile, myProgress, mySubmissions, myXpEvents, onPasswordRecovery, renderAccountWidget, requestPasswordReset, resendConfirmation, setLeaderboardOptIn, setNewPassword, setNewsletter, signIn, signOut, signUp, upcomingSessions, updateMyName } from './auth.js?v=202612220935';
+import { bar, journeyCard, leaderboardList, summarise } from './game.js?v=202612220935';
+import { COURSE, courseLessons } from './course.js?v=202612220935';
+import { findExercise } from './lessons.js?v=202612220935';
+import { PLAN_LABEL, feedbackText } from './plans.js?v=202612220935';
+import { h, store, toast } from './util.js?v=202612220935';
+import { spiralSvg } from './rings.js?v=202612220935';
+import { mountSoundButton, soundPicker } from './sound.js?v=202612220935';
+import {} from './visits.js?v=202612220935'; // counts the visit, without cookies
+
+mountSoundButton();
 
 const NEWS_TEXT = 'Email me about new lessons, courses and events from Everything Sound Academy (you can stop any time)';
 
@@ -225,6 +229,23 @@ async function renderProfile(p) {
       h('span', { class: `lesson-progress ${state}` }, `${done} / ${l.exercises.length}`)));
   }));
 
+  // The course as a spiral: finished lessons are filled in, and a click opens a lesson.
+  const finished = (l) => {
+    const st = { ...local(l.id), ...(progress?.[l.id] || {}) };
+    return l.exercises.every((e) => st[e.id] === 'passed' || st[e.id] === 'submitted');
+  };
+  const nextLesson = lessons.find((l) => !finished(l));
+  const doneCount = lessons.filter(finished).length;
+  const lessonUrl = (l) => `lesson.html?lesson=${encodeURIComponent(l.id)}`;
+  const picture = h('div', { class: 'spiral-box' });
+  picture.innerHTML = spiralSvg(lessons.map((l) => ({ href: lessonUrl(l), title: l.title, state: finished(l) ? 'done' : l === nextLesson ? 'next' : '' })), `${doneCount} of ${lessons.length}`);
+  const spiralCard = teacher ? '' : h('section', { class: 'card spiral-card' }, picture,
+    h('div', {},
+      h('p', { class: 'eyebrow' }, 'Your course'),
+      h('h2', {}, doneCount === lessons.length ? 'Every lesson finished' : `${doneCount} of ${lessons.length} lessons finished`),
+      h('p', { class: 'muted' }, nextLesson ? 'Each circle is a lesson. Press one to open it.' : 'The Zen Master is waiting for you.'),
+      nextLesson ? h('a', { class: 'btn primary', href: lessonUrl(nextLesson) }, `Continue: ${nextLesson.title}`) : h('a', { class: 'btn primary', href: 'zen.html' }, 'Face the Master')));
+
   // Submissions and feedback
   const subList = subs.length
     ? h('div', { class: 'sub-cards' }, subs.map((s) => {
@@ -307,6 +328,7 @@ async function renderProfile(p) {
   });
 
   const theoryPanel = h('div', { class: 'course-panel' },
+    spiralCard,
     !teacher && events ? h('div', { class: 'cols' }, journeyCard(summarise(events), events), boardCard) : '');
   const recPanel = h('div', { class: 'course-panel' }, h('section', { class: 'card' },
     h('h2', {}, 'Recording and Signal Flow'),
@@ -386,6 +408,9 @@ async function renderProfile(p) {
         h('h3', { class: 'mt' }, 'My name'),
         h('p', { class: 'muted small' }, 'This is the name your teacher sees.'),
         nameRow,
+        h('h3', { class: 'mt', id: 'sound' }, 'My sound'),
+        h('p', { class: 'muted small' }, 'Used in every lesson, game and the Sandbox. Press one to hear it.'),
+        soundPicker(),
         hasNews ? h('h3', { class: 'mt' }, 'Emails') : '',
         newsRow)));
   if (location.hash === '#journey') document.getElementById('journey')?.scrollIntoView({ block: 'start' });

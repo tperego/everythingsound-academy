@@ -1,20 +1,25 @@
 // The composer grid: a chord lane (half-bar slots) and a scale-degree melody grid (8th-note steps).
 
-import { SLOTS_PER_BAR, STEPS_PER_BAR, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202612200744';
-import { FUNCTION_NAMES, SCALES, bassForChordTone, bassOptions, chordInfo, chordVoicing, degreeLabel, keyShort, keyText, midiForDegree, noteName } from './theory.js?v=202612200744';
-import { h, store } from './util.js?v=202612200744';
+import { SLOTS_PER_BAR, STEPS_PER_BAR, chordAtBeat, chordEvents, cloneProject, formSections, ghostNotes, letterBars, melodyRows, removeOverlaps, rowIndexOf } from './project.js?v=202612220935';
+import { FUNCTION_NAMES, SCALES, bassForChordTone, bassOptions, chordInfo, chordVoicing, degreeLabel, keyShort, keyText, midiForDegree, noteName } from './theory.js?v=202612220935';
+import { h, store } from './util.js?v=202612220935';
 
 const ROW_H = 22;
+const ROW_H_ROOMY = 26; // with the chord wheel (Sandbox)
 // Letters offered on the Form lane (any of A–H can also be typed, ' adds a prime).
 const FORM_PAD = ['A', 'A′', 'A″', 'B', 'B′', 'B″', 'C', 'C′', 'D'];
 const FORM_LEN_OPTIONS = [1, 2, 4, 8];
 const letterBase = (l) => String(l || '').replace(/[′″]/g, '');
 
 export class Composer {
-  constructor(root, { player, onChange = () => {}, onSelect = () => {}, onStartBar = null, readOnly = false, letters = false } = {}) {
+  constructor(root, { player, onChange = () => {}, onSelect = () => {}, onStartBar = null, readOnly = false, letters = false, wheel = false } = {}) {
     this.onStartBar = onStartBar; // a click on a bar number: play from there
     this.startBar = 0;
     this.letters = letters; // the Form lane: letters over bars (Sandbox)
+    this.wheel = wheel; // the seven chords in a circle beside a roomier grid (Sandbox)
+    this.rowH = wheel ? ROW_H_ROOMY : ROW_H;
+    this.step = -1;
+    root.classList.toggle('with-wheel', wheel);
     this.pen = 0; // melody pen: 0 scale notes, 1 sharp, -1 flat
     this.formSel = { from: 0, to: 3 };
     this.formLen = store.get('es.formLen', 4);
@@ -105,11 +110,11 @@ export class Composer {
     // Melody grid
     this.melodyGrid = h('div', {
       class: 'melody-grid' + (this.melodyEditable ? ' editable' : ''),
-      style: { height: `${ROWS.length * ROW_H}px` },
+      style: { height: `${ROWS.length * this.rowH}px` },
       'aria-label': 'Melody grid',
     });
     ROWS.forEach((r, i) => {
-      this.melodyGrid.append(h('div', { class: `row-stripe${r.deg === 1 ? ' tonic' : ''}${i % 2 ? ' odd' : ''}${r.acc ? ' raised' : ''}`, style: { top: `${i * ROW_H}px`, height: `${ROW_H}px` } }));
+      this.melodyGrid.append(h('div', { class: `row-stripe${r.deg === 1 ? ' tonic' : ''}${i % 2 ? ' odd' : ''}${r.acc ? ' raised' : ''}`, style: { top: `${i * this.rowH}px`, height: `${this.rowH}px` } }));
     });
     this.guideLayer = h('div', { class: 'layer' });
     this.noteLayer = h('div', { class: 'layer' });
@@ -124,7 +129,7 @@ export class Composer {
     }
 
     // Row labels
-    this.rowLabels = h('div', { class: 'row-labels', style: { height: `${ROWS.length * ROW_H}px` } });
+    this.rowLabels = h('div', { class: 'row-labels', style: { height: `${ROWS.length * this.rowH}px` } });
 
     // Form lane: letters over bars
     this.formLane = null;
@@ -155,7 +160,8 @@ export class Composer {
     const scroller = h('div', { class: 'comp-scroll' }, grid);
 
     this.palette = h('div', { class: 'palette' });
-    this.root.append(scroller, this.palette);
+    this.wheelBox = this.wheel ? h('div', { class: 'wheelbox' }) : null;
+    this.root.append(scroller, ...(this.wheelBox ? [this.wheelBox] : []), this.palette);
     this.renderLayers();
   }
 
@@ -175,7 +181,7 @@ export class Composer {
     // Row labels (depend on key)
     this.rowLabels.replaceChildren(
       ...ROWS.map((r) =>
-        h('div', { class: `row-label${r.deg === 1 ? ' tonic' : ''}${r.acc ? ' raised' : ''}${outside.includes(r.deg) && !r.acc ? ' outside' : ''}`, style: { height: `${ROW_H}px` }, title: r.acc ? (r.deg === 7 ? 'Raised 7th (leading note): the 3rd of V' : 'Raised 6th (melodic minor, going up to the raised 7th)') : outside.includes(r.deg) ? 'Not in the pentatonic scale: you can still use it' : null },
+        h('div', { class: `row-label${r.deg === 1 ? ' tonic' : ''}${r.acc ? ' raised' : ''}${outside.includes(r.deg) && !r.acc ? ' outside' : ''}`, style: { height: `${this.rowH}px` }, title: r.acc ? (r.deg === 7 ? 'Raised 7th (leading note): the 3rd of V' : 'Raised 6th (melodic minor, going up to the raised 7th)') : outside.includes(r.deg) ? 'Not in the pentatonic scale: you can still use it' : null },
           h('b', { class: `deg deg-${r.deg}` }, degreeLabel(r.deg, r.acc)), ' ', noteName(p.key, p.mode, r.deg, r.acc))),
     );
 
@@ -214,7 +220,7 @@ export class Composer {
       const info = chordInfo(p.key, p.mode, { deg: ev.chord.deg, seventh: ev.chord.seventh, ...(ev.chord.rel ? { rel: ev.chord.rel } : {}) });
       ROWS.forEach((r, i) => {
         if (info.pcs.includes(midiForDegree(p.key, p.mode, r.deg, r.oct, r.acc) % 12)) {
-          guides.push(h('div', { class: `guide fn-${info.func}`, style: { left: pct(ev.start * 2), width: pct(ev.len * 2), top: `${i * ROW_H}px`, height: `${ROW_H}px` } }));
+          guides.push(h('div', { class: `guide fn-${info.func}`, style: { left: pct(ev.start * 2), width: pct(ev.len * 2), top: `${i * this.rowH}px`, height: `${this.rowH}px` } }));
         }
       });
     }
@@ -225,7 +231,7 @@ export class Composer {
         if (row < 0) continue;
         guides.push(h('div', {
           class: `ghost-note deg-${n.deg}`,
-          style: { left: pct(n.start), width: pct(n.len), top: `${row * ROW_H + 2}px`, height: `${ROW_H - 4}px` },
+          style: { left: pct(n.start), width: pct(n.len), top: `${row * this.rowH + 2}px`, height: `${this.rowH - 4}px` },
         }, n.len >= 1 ? degreeLabel(n.deg, n.acc) : ''));
       }
     }
@@ -241,7 +247,7 @@ export class Composer {
         const l = n.was || n;
         return h('div', {
           class: `note deg-${l.deg}${l.acc ? ' raised' : ''}${l.acc === -1 ? ' flat' : ''}${n.was ? ' kept' : ''}${n === this.pending ? ' pending' : ''}`,
-          style: { left: pct(n.start), width: pct(n.len), top: `${row * ROW_H + 2}px`, height: `${ROW_H - 4}px` },
+          style: { left: pct(n.start), width: pct(n.len), top: `${row * this.rowH + 2}px`, height: `${this.rowH - 4}px` },
           title: `Degree ${degreeLabel(l.deg, l.acc)}${n.was ? ` in ${keyText(n.was.key, n.was.mode)}` : ''} · ${noteName(p.key, p.mode, n.deg, n.acc)}`,
         }, n.len >= 1 ? degreeLabel(l.deg, l.acc) : '');
       }),
@@ -258,6 +264,7 @@ export class Composer {
     const formRow = this.formPalette();
     const penRow = this.penPalette();
     if (!this.chordsEditable) {
+      this.wheelBox?.replaceChildren();
       this.palette.replaceChildren(
         formRow,
         penRow,
@@ -305,16 +312,33 @@ export class Composer {
       h('span', { class: 'hint' }, tc ? `Changing: ${ti.symbol} (${ti.roman}), bar ${Math.floor(t / 2) + 1}${t % 2 ? ', beat 3' : ''}` : 'Pick a chord first, then its bass.'));
     const legend = h('div', { class: 'legend' },
       h('span', { class: 'dot fn-T' }), 'Tonic ', h('span', { class: 'dot fn-PD' }), 'Pre-dominant ', h('span', { class: 'dot fn-D' }), 'Dominant');
+    const more = h('div', { class: 'palette-row small' }, seventh, clear, legend,
+      h('span', { class: 'hint' }, `Selected: bar ${Math.floor(this.selected / 2) + 1}${this.selected % 2 ? ', beat 3' : ''}. An empty slot keeps the chord before it.`));
     this.palette.replaceChildren(
       formRow,
       penRow,
       note,
       this.letters ? this.otherKeyPalette() : '',
-      h('div', { class: 'palette-row' }, ...buttons),
+      this.wheel ? '' : h('div', { class: 'palette-row' }, ...buttons),
       bassRow,
-      h('div', { class: 'palette-row small' }, seventh, clear, legend,
-        h('span', { class: 'hint' }, `Selected: bar ${Math.floor(this.selected / 2) + 1}${this.selected % 2 ? ', beat 3' : ''}. An empty slot keeps the chord before it.`)),
+      this.wheel ? '' : more,
     );
+    if (!this.wheel) return;
+    buttons.forEach((b, i) => {
+      const a = (i * Math.PI * 2) / 7;
+      b.style.left = `${(50 + 38 * Math.sin(a)).toFixed(1)}%`;
+      b.style.top = `${(50 - 38 * Math.cos(a)).toFixed(1)}%`;
+    });
+    const name = keyText(p.key, p.mode);
+    this.wheelBox.replaceChildren(h('div', { class: 'wheel', role: 'group', 'aria-label': `Chords in ${name}` }, h('em', {}, name), ...buttons), more);
+    this.lightWheel();
+  }
+
+  /** While the piece plays, the wheel shows which chord is sounding. */
+  lightWheel() {
+    if (!this.wheelBox) return;
+    const c = this.step < 0 ? null : chordAtBeat(this.project, this.step / 2)?.chord;
+    this.wheelBox.querySelectorAll('.chord-btn').forEach((b, i) => b.classList.toggle('now', !!c && !c.rel && c.deg === i + 1));
   }
 
   /**
@@ -557,7 +581,7 @@ export class Composer {
     const rect = this.melodyGrid.getBoundingClientRect();
     const steps = this.project.bars * STEPS_PER_BAR;
     const step = Math.max(0, Math.min(steps - 1, Math.floor(((e.clientX - rect.left) / rect.width) * steps)));
-    const row = Math.max(0, Math.min(this.rows.length - 1, Math.floor((e.clientY - rect.top) / ROW_H)));
+    const row = Math.max(0, Math.min(this.rows.length - 1, Math.floor((e.clientY - rect.top) / this.rowH)));
     return { step, row };
   }
 
@@ -598,6 +622,8 @@ export class Composer {
   }
 
   setPlayhead(step) {
+    this.step = step;
+    this.lightWheel();
     const steps = this.project.bars * STEPS_PER_BAR;
     for (const ph of [this.melodyPlayhead, this.chordPlayhead]) {
       if (!ph) continue;

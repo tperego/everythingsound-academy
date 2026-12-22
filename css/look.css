@@ -1,0 +1,163 @@
+/* Additions to the cream and orange look (Dec 2026): sound chooser, Zen Master rings, chord wheel, lesson spiral,
+   the lesson layout and the Free/Member table. Loaded after app.css, on every page of the Music Theory course. */
+
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ---------- Sound ---------- */
+.sound-btn { display: inline-flex; align-items: center; gap: 6px; }
+.sound-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.sound-picker button { display: grid; gap: 2px; padding: 12px 14px; text-align: left; font: inherit; cursor: pointer; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.sound-picker button:hover { border-color: var(--ink-2); }
+.sound-picker span { font-size: 0.85rem; color: var(--ink-2); }
+.sound-picker [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--grid-tonic); }
+.sound-dialog { width: min(520px, calc(100vw - 24px)); border: 0; border-radius: 14px; padding: 24px; background: var(--surface); color: var(--ink); }
+.sound-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+
+/* ---------- The Zen Master and his four gates ---------- */
+.zen-dark { background: #1b1813; color: #f6f1e7; border-radius: 16px; padding: 34px; }
+.zen-dark .muted, .zen-dark .toggle { color: #c9c1b3; }
+.zen-dark .eyebrow { color: #f29a6b; }
+.zen-dark .btn:not(.primary) { background: transparent; color: #f6f1e7; border-color: #6b6152; }
+.zen-dark .zen-words { background: rgba(255, 255, 255, 0.07); color: #f6f1e7; }
+.zen-stage.zen-dark { grid-template-columns: 1.1fr 1fr; gap: 44px; padding: 40px; }
+.zen-stage h1 { font-size: 2.3rem; }
+.zen-dark .zen-master > svg { max-width: none; width: 100%; }
+.zen-home.zen-dark { grid-template-columns: 260px 1fr; gap: 34px; margin-top: 18px; }
+.zen-home h2 { font-size: 1.6rem; }
+.zen-home .btn { justify-self: start; }
+.ring circle { stroke: rgba(236, 210, 180, 0.2); stroke-width: 1.5; transition: stroke 0.4s; }
+.ring-0 circle { fill: #241f19; } .ring-1 circle { fill: #2e271f; } .ring-2 circle { fill: #3a3027; } .ring-3 circle { fill: #483a2e; }
+.ring text { text-anchor: middle; font: 600 19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #d9cbb8; }
+.ring.passed circle { stroke: rgba(242, 154, 107, 0.65); }
+.ring.passed text { fill: #f6f1e7; }
+.ring.current circle { stroke: #e8743b; stroke-width: 3; }
+.ring.current text { fill: #ffb58d; }
+.ring.failed circle { stroke: #d96a5f; stroke-width: 3; }
+.ring.failed text { fill: #f0a69e; }
+.ring-core { fill: #f6efe3; }
+.zen-rings .zm-aura { fill: none; animation: none !important; }
+.zen-master.speaking .ring-core { animation: ring-glow 2.4s ease-in-out infinite; }
+@keyframes ring-glow { 50% { fill: #ffdcc4; } }
+@media (max-width: 760px) {
+  .zen-stage.zen-dark, .zen-home.zen-dark { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 22px; justify-items: stretch; text-align: left; }
+  .zen-dark .zen-master { width: min(360px, 100%); margin: 0 auto; }
+  .zen-dark #zen-actions { justify-content: flex-start; }
+}
+
+/* ---------- Lesson ---------- */
+.lesson-page { max-width: 1160px; gap: 24px; }
+.lesson-page .lesson-info h1 { font-size: 2.2rem; letter-spacing: -0.02em; margin-bottom: 8px; }
+.lesson-page #lesson-intro { font-size: 1.12rem; color: var(--ink-2); max-width: 44em; margin: 0; }
+.lesson-page .lesson-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.lesson-page .video { width: 100%; max-height: min(560px, 66vh); }
+.lesson-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; align-items: start; }
+.lesson-work { display: grid; gap: 18px; min-width: 0; }
+.lesson-page .ex-tabs { gap: 0; margin: 0; position: sticky; top: 76px; }
+.lesson-page .ex-tab { gap: 12px; padding: 13px 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; font-weight: 600; color: var(--ink-2); }
+.lesson-page .ex-tab:last-child { border-bottom: 1px solid var(--line); }
+.lesson-page .ex-tab:hover { color: var(--ink); }
+.lesson-page .ex-tab.on { color: var(--ink); box-shadow: inset 0 3px 0 var(--accent); }
+.ex-n { font-size: 1.3rem; font-weight: 800; line-height: 1; min-width: 1.1em; }
+.ex-tab.on .ex-n { color: var(--accent); }
+.ex-name { flex: 1; min-width: 0; }
+@media (max-width: 900px) {
+  .lesson-body { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .lesson-page .ex-tabs { position: static; }
+  .lesson-page .lesson-info h1 { font-size: 1.8rem; }
+}
+
+/* ---------- Sandbox: the chord wheel beside a roomier grid ---------- */
+.sandbox-page { max-width: 1400px; }
+.sandbox-page > h1 { font-size: 2.1rem; letter-spacing: -0.02em; margin: 6px 0 0; }
+.sandbox-page .toolbar { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px 16px; margin: 12px 0 18px; }
+.with-wheel { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px 24px; align-items: center; }
+.with-wheel .comp-scroll { grid-column: 2; grid-row: 1; border-radius: 14px; min-width: 0; }
+.with-wheel .wheelbox { grid-column: 1; grid-row: 1; display: grid; gap: 14px; }
+.with-wheel .palette { grid-column: 1 / -1; margin: 0; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.wheel { position: relative; width: min(280px, 100%); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
+.wheel em { position: absolute; inset: 0; margin: auto; width: 42%; height: max-content; text-align: center; font-size: 1.1rem; line-height: 1.2; font-style: normal; font-weight: 800; }
+.wheel .chord-btn { position: absolute; transform: translate(-50%, -50%); width: 25%; height: 25%; min-width: 0; padding: 0; border-radius: 50%; place-content: center; box-shadow: none; transition: none; }
+.wheel .chord-btn:hover, .wheel .chord-btn:active { transform: translate(-50%, -50%); }
+.wheel .chord-btn.now { box-shadow: 0 0 0 4px var(--ink); }
+.wheel .chord-btn .roman { font-size: 1.05rem; }
+.wheelbox .palette-row { justify-content: center; gap: 8px 12px; margin: 0; text-align: center; }
+.with-wheel .comp-grid { grid-template-columns: 72px 1fr; min-width: calc(72px + var(--steps) * 15px); }
+.with-wheel .note { border-radius: 7px; font-size: 0.78rem; }
+.with-wheel .deg { width: 19px; height: 19px; }
+.with-wheel .row-label { font-size: 0.82rem; }
+@media (max-width: 960px) {
+  .with-wheel { grid-template-columns: minmax(0, 1fr); }
+  .with-wheel .comp-scroll, .with-wheel .wheelbox { grid-column: 1; grid-row: auto; }
+}
+
+/* ---------- Membership: Free and Member side by side ---------- */
+.compare { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; margin: 16px 0; box-shadow: var(--shadow); }
+.cmp-row { display: grid; grid-template-columns: 5fr 3fr 3fr; }
+.cmp-row + .cmp-row { border-top: 1px solid var(--line); }
+.cmp-row > * { padding: 14px 20px; }
+.cmp-what { font-weight: 600; }
+.cmp-cell { font-weight: 600; }
+.cmp-free { background: var(--surface-2); }
+.cmp-member { background: var(--accent); color: #14110f; }
+.cmp-head { display: grid; gap: 2px; align-content: start; justify-items: start; }
+.cmp-head strong { font-size: 1.6rem; line-height: 1.15; }
+.cmp-head span { font-weight: 600; }
+.cmp-free.cmp-no { color: var(--ink-2); font-weight: 400; }
+.cmp-foot { align-items: center; }
+.cmp-act { display: grid; gap: 6px; }
+.cmp-act p { margin: 0; }
+.cmp-act .btn { text-align: center; }
+@media (max-width: 700px) {
+  .cmp-row { grid-template-columns: 1fr 1fr; }
+  .cmp-row > * { padding: 10px 14px; }
+  .cmp-what { grid-column: 1 / -1; }
+  .cmp-row:first-child .cmp-what { display: none; }
+  .cmp-act { grid-column: 1 / -1; }
+  .cmp-act:empty { display: none; }
+  .cmp-cell::before { display: block; font-size: 0.75rem; font-weight: 600; opacity: 0.75; }
+  .cmp-cell.cmp-free::before { content: 'Free'; }
+  .cmp-cell.cmp-member::before { content: 'Member'; }
+}
+
+/* ---------- Profile: the lesson spiral ---------- */
+.spiral-card { display: grid; grid-template-columns: minmax(0, 380px) 1fr; gap: 36px; align-items: center; margin-bottom: 18px; }
+.spiral { width: 100%; display: block; }
+.sp-arm { fill: none; stroke: var(--line); stroke-width: 5; stroke-linecap: round; }
+.sp-arm.lit { stroke: var(--accent); }
+.sp-dot circle { fill: var(--surface); stroke: var(--ink-2); stroke-width: 2; }
+.sp-dot text { fill: var(--ink); font-weight: 800; text-anchor: middle; }
+.sp-dot.done circle { fill: var(--accent); stroke: var(--accent); }
+.sp-dot.done text { fill: #14110f; }
+.sp-dot.next circle { fill: var(--ink); stroke: var(--ink); }
+.sp-dot.next text { fill: var(--bg); }
+.sp-dot:hover circle { stroke: var(--accent); stroke-width: 5; }
+.sp-mid { text-anchor: middle; font-size: 40px; font-weight: 800; fill: var(--ink); }
+@media (max-width: 760px) { .spiral-card { grid-template-columns: minmax(0, 1fr); gap: 18px; } .spiral-box { width: min(340px, 100%); margin: 0 auto; } }
+
+/* ---------- Chat ---------- */
+.chat-layout { border-radius: 16px; }
+.chat-section { text-transform: none; letter-spacing: 0; font-size: 0.85rem; }
+.chat-item { padding: 10px 12px; border-radius: 10px; }
+.chat-item.on { background: var(--surface); box-shadow: inset 4px 0 var(--accent); }
+.chat-head h2 { font-size: 1.35rem; }
+.msg { padding: 11px 16px; border-radius: 16px; }
+.msg.teacher:not(.mine) { border-left: 0; background: var(--grid-tonic); }
+.msg.mine { background: #4a453d; color: #fff; }
+.msg.mine .muted, .msg.mine .msg-del { color: #d9d2c5; }
+.msg.mine.deleted .msg-body { color: #d9d2c5; }
+
+a.xp-chip { display: inline-flex; }
+
+/* ---------- Students ---------- */
+.student-search { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.mini-prog { display: flex; gap: 3px; margin-top: 5px; max-width: 190px; }
+.mini-prog i { flex: 1; height: 7px; border-radius: 3px; background: var(--line); }
+.mini-prog .some { background: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.mini-prog .y { background: var(--accent); }
+
+@media (max-width: 700px) {
+  .sound-btn { padding: 7px 9px; flex: none; }
+  .sound-btn span { display: none; }
+  .topbar .crumb { flex: 0 1 auto; }
+}
